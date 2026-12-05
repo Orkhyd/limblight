@@ -1,0 +1,206 @@
+.tracks-page {
+    max-width: 1280px;
+    margin: 0 auto;
+    /* below the fixed nav, above the actions bar */
+    padding: calc(var(--header-h) + 12px) 0 96px;
+}
+.tracks-back {
+    margin: 8px 0 4px;
+}
+.tracks-back a {
+    color: var(--ink-2);
+}
+.tracks-head h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(26px, 5vw, 40px);
+    line-height: 1.1;
+}
+.tracks-release {
+    margin: 4px 0 16px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.tracks-layout {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+}
+@media (min-width: 900px) {
+    .tracks-layout {
+        grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    }
+    .tracks-player {
+        position: sticky;
+        top: calc(var(--header-h) + 12px);
+    }
+}
+/* On a phone the picture stays in view while the sounds are switched. */
+@media (max-width: 899px) {
+    .tracks-player {
+        position: sticky;
+        top: var(--header-h);
+        z-index: 2;
+        /* edge to edge, past the page's gutter */
+        margin: 0 calc(var(--gutter) * -1);
+        background: var(--bg);
+    }
+}
+.tracks-player video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+}
+@media (min-width: 900px) {
+    .tracks-player video {
+        border-radius: 8px;
+    }
+}
+.tracks-player video::cue {
+    font-size: 0.9em;
+    background: rgb(0 0 0 / 0.65);
+}
+.tracks-note {
+    margin: 6px var(--gutter) 0;
+    font-size: 13px;
+    color: var(--warn);
+}
+@media (min-width: 900px) {
+    .tracks-note {
+        margin: 8px 0 0;
+    }
+}
+.tracks-error {
+    color: var(--warn);
+}
+.tracks-side {
+    display: grid;
+    gap: 18px;
+}
+.tracks-group h2 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.tracks-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.tracks-chips button {
+    display: grid;
+    gap: 2px;
+    justify-items: start;
+    text-align: left;
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-2);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+.tracks-chips button small {
+    font-size: 11px;
+    color: var(--muted);
+}
+.tracks-chips button[aria-pressed="true"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+}
+.tracks-chips button[aria-pressed="true"] small {
+    color: inherit;
+    opacity: 0.75;
+}
+.tracks-chips button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+.tracks-keep {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.tracks-keep li + li {
+    border-top: 1px solid var(--line);
+}
+.tracks-keep label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.tracks-keep input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+}
+.tracks-keep .mono {
+    font-size: 11px;
+    min-width: 8ch;
+}
+.tracks-keep--dropped > span:not(.tracks-flag) {
+    text-decoration: line-through;
+    opacity: 0.55;
+}
+.tracks-flag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+}
+/* Always in reach, at the bottom. */
+.tracks-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    /* above the phone's dock */
+    bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px max(16px, env(safe-area-inset-right)) 10px
+        max(16px, env(safe-area-inset-left));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+}
+.tracks-actions button {
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-2);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+.tracks-actions .tracks-go {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+}
+.tracks-actions button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.tracks-chips button:focus-visible,
+.tracks-actions button:focus-visible,
+.tracks-keep input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}

@@ -1,0 +1,84 @@
+{
+    "enabled": true,
+    "unreachable": false,
+    "open": [
+        {
+            "id": "Ab3dE5gH9k",
+            "title": "Destroy All Monsters",
+            "year": 1968,
+            "tmdbId": 3107,
+            "posterUrl": "https://image.tmdb.org/t/p/w500/fZA5qXeL2VHCU30UAMNtTGYRvAt.jpg",
+            "durationSeconds": 5340,
+            "positionSeconds": 2530,
+            "playing": true,
+            "startedAt": "2026-11-13T14:22:39.146Z",
+            "viewers": [
+                {
+                    "person": {
+                        "id": "900000000000000002",
+                        "name": "Zazie",
+                        "avatarUrl": "/demo-api/avatars/2.svg"
+                    },
+                    "status": "ready"
+                },
+                {
+                    "person": {
+                        "id": "900000000000000004",
+                        "name": "Travelling",
+                        "avatarUrl": "/demo-api/avatars/4.svg"
+                    },
+                    "status": "ready"
+                },
+                {
+                    "person": {
+                        "id": "900000000000000008",
+                        "name": "Ouvreuse",
+                        "avatarUrl": "/demo-api/avatars/8.svg"
+                    },
+                    "status": "catching-up"
+                },
+                {
+                    "person": {
+                        "id": "900000000000000001",
+                        "name": "Bobine",
+                        "avatarUrl": "/demo-api/avatars/1.svg"
+                    },
+                    "status": "lobby"
+                }
+            ],
+            "joinUrl": "/room/Ab3dE5gH9k"
+        }
+    ],
+    "recent": [
+        {
+            "roomId": "Zz9yX8wV7u",
+            "sessionId": "live_recording_2026081200032685",
+            "title": "Ernest Scared Stupid",
+            "year": 1991,
+            "tmdbId": 32685,
+            "startedAt": "2026-08-12T20:18:37.678Z",
+            "endedAt": "2026-08-12T21:51:00.000Z",
+            "viewerIds": [
+                "900000000000000003",
+                "900000000000000002",
+                "900000000000000001",
+                "900000000000000004"
+            ]
+        },
+        {
+            "roomId": "Qq1wE2rT3y",
+            "sessionId": "live_recording_2026072600039874",
+            "title": "My Bloody Valentine",
+            "year": 1981,
+            "tmdbId": 39874,
+            "startedAt": "2026-07-26T19:14:30.578Z",
+            "endedAt": "2026-07-26T20:48:00.000Z",
+            "viewerIds": [
+                "900000000000000004",
+                "900000000000000003",
+                "900000000000000001",
+                "900000000000000002"
+            ]
+        }
+    ]
+}

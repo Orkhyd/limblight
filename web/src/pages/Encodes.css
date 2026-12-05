@@ -1,0 +1,254 @@
+.encodes-page {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.encodes-heading,
+.encode-card-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    align-items: start;
+}
+.encodes-heading {
+    padding: 32px 0 24px;
+}
+.encodes-heading h1 {
+    font-family: var(--serif);
+    font-size: clamp(42px, 6vw, 72px);
+    font-weight: 400;
+    margin: 0;
+}
+.encodes-heading p {
+    margin: 8px 0;
+}
+.encodes-page button,
+.encodes-page input {
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--ink);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font: inherit;
+}
+.encodes-page button {
+    cursor: pointer;
+}
+.encodes-page button:focus-visible,
+.encodes-page input:focus-visible,
+.encodes-page a:focus-visible,
+.encodes-page summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+.encodes-toolbar {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding: 20px 0 8px;
+}
+.encodes-filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+.encodes-filters button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+.encodes-filters span {
+    margin-left: 6px;
+}
+.encodes-updated,
+.encodes-footnote {
+    font-size: 11px;
+    margin: 18px 0;
+}
+/* a paragraph of prose: sentence case, not tracked capitals */
+.mono.encodes-footnote {
+    font-size: 12px;
+    line-height: 1.5;
+    text-wrap: pretty;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    max-width: 70ch;
+}
+.encodes-list {
+    display: grid;
+    gap: 16px;
+}
+/* A job's state is its --state colour: a dot in the state pill and a
+   hairline along the card's top edge. Queued/running stay quiet. */
+.encode-card {
+    --state: var(--muted);
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--state) 55%, transparent);
+    padding: clamp(18px, 3vw, 28px);
+}
+.encode-card--done {
+    --state: var(--good);
+}
+.encode-card--failed {
+    --state: var(--warn);
+}
+.encode-card--ready {
+    --state: var(--accent);
+}
+.encode-card h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 500;
+}
+.encode-card-heading p {
+    font-size: 11px;
+    margin: 6px 0;
+}
+.encode-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    border: 1px solid
+        color-mix(in srgb, var(--state, var(--muted)) 45%, var(--line));
+    padding: 6px 10px;
+    border-radius: 30px;
+    white-space: nowrap;
+}
+.encode-state::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--state, var(--muted));
+}
+.encode-detail {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.encode-progress {
+    display: grid;
+    gap: 8px;
+    margin: 20px 0;
+    font-size: 12px;
+}
+.encode-progress progress {
+    width: 100%;
+    height: 7px;
+    accent-color: var(--accent);
+}
+.encode-file {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+}
+.encode-file:hover {
+    color: var(--accent);
+}
+.encode-file span:first-child {
+    overflow-wrap: anywhere;
+}
+.encode-file .mono {
+    font-size: 12px;
+    white-space: nowrap;
+}
+.encode-card details {
+    margin-top: 16px;
+}
+.encode-card summary {
+    cursor: pointer;
+    color: var(--ink-2);
+}
+.encode-source {
+    font-size: 12px;
+}
+.encode-source p {
+    overflow-wrap: anywhere;
+    color: var(--muted);
+}
+.encode-help {
+    font-size: 12px;
+}
+.encodes-error {
+    color: var(--warn);
+}
+@media (max-width: 640px) {
+    .encodes-heading,
+    .encode-card-heading {
+        flex-direction: column;
+        gap: 10px;
+    }
+    .encodes-toolbar input {
+        width: 100%;
+    }
+    .encodes-filters button {
+        padding: 8px;
+        font-size: 12px;
+    }
+}
+.encodes-audio {
+    border-top: 1px solid var(--line);
+    padding: 16px 0 24px;
+}
+.encodes-audio h2 {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    margin: 0 0 10px;
+}
+.encodes-audio ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+.audio-job {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 16px;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+.audio-job > div {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+.audio-job > div span {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+.audio-job--edit-review {
+    border-color: var(--warn);
+}
+.audio-job__open {
+    grid-column: 1 / -1;
+    justify-self: start;
+    color: var(--accent);
+}
+.audio-job__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+}
+.audio-job__actions button {
+    padding: 6px 12px;
+    font-size: 13px;
+}

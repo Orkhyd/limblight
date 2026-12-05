@@ -1,0 +1,60 @@
+{
+    "name": "Limblight",
+    "short_name": "Limblight",
+    "description": "Chaque flim vu ensemble, du premier soir à la veille : l'archive des séances, les stats, les sagas et le fil des avis.",
+    "lang": "fr",
+    "dir": "ltr",
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#0d0d0c",
+    "theme_color": "#0d0d0c",
+    "categories": ["entertainment", "social"],
+    "icons": [
+        { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        {
+            "src": "/icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    ],
+    "screenshots": [
+        {
+            "src": "/screenshot-wide.png",
+            "sizes": "1280x720",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "L'archive des séances, avec les sagas de chaque flim"
+        },
+        {
+            "src": "/screenshot-narrow.png",
+            "sizes": "720x1280",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "L'archive sur téléphone"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Stats",
+            "url": "/#/stats",
+            "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Fil des avis",
+            "short_name": "Fil",
+            "url": "/#/fil",
+            "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Demandes",
+            "url": "/#/demandes",
+            "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+        }
+    ]
+}

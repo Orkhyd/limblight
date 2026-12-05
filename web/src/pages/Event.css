@@ -1,0 +1,2324 @@
+.hotte-page {
+    position: relative;
+    width: 100%;
+    background: #0b0e1c;
+    color: #f4efe6;
+    /* The view toggle is fixed in the viewport's top-right corner in both
+       views (.hotte-view below). Only one thing can ever reach that corner
+       -- the inside bar's right-hand end -- so the bar gives the pill's
+       width back, but only once the bar is actually wide enough to get
+       there: 1120px is the bar's max-width, and the slack is whatever is
+       left over on its right. No breakpoint of its own, and on wide
+       screens (slack >= 116px) the bar keeps its full width. */
+    --hotte-view-reserve: clamp(
+        0px,
+        calc(116px - (100vw - var(--gutter) * 2 - 1120px) / 2),
+        116px
+    );
+}
+
+/* Nothing may follow the scroll runway in the page flow: anything after it
+   (the footer, the phone's tab-bar padding) makes the sticky stage slide
+   up at the very end of the zoom. So on this page (Event.tsx sets
+   data-hotte on <html>) the footer is fixed and slides in over the
+   bottom of the stage once inside the sack (data-hotte="inside"), and the
+   body loses its tab-bar padding -- the stage already runs under it. */
+/* ...only while a sticky stage is what fills the screen: the flat list is
+   an ordinary scrolling document and keeps the phone's tab-bar padding. */
+:root[data-hotte]:not([data-hotte="flat"]) body {
+    padding-bottom: 0;
+}
+
+/* Keep the top nav readable over the night sky in light themes (Rose Néon)
+   without painting a solid light band across the illustration. */
+:root[data-hotte] .nav-scrim {
+    background: linear-gradient(
+        rgba(11, 14, 28, 0.72) var(--header-h),
+        transparent
+    );
+}
+
+.hotte-page + .footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    margin: 0;
+    background: linear-gradient(transparent, rgba(8, 6, 5, 0.85) 45%);
+    color: rgba(244, 239, 230, 0.78);
+    border-top: 0;
+    transform: translateY(100%);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hotte-page + .footer .muted {
+    color: rgba(244, 239, 230, 0.68);
+}
+
+:root[data-hotte="inside"] .hotte-page + .footer {
+    transform: none;
+}
+
+/* The flat list has no sticky stage to slide over, so its footer simply
+   sits at the end of the page like every other page's. */
+.hotte-page--2d + .footer {
+    position: static;
+    z-index: auto;
+    margin-top: 0;
+    background: none;
+    border-top: 1px solid rgb(239 235 227 / 0.12);
+    transform: none;
+}
+
+/* On phones the tab bar is the navigation; the footer stays out of the
+   way. */
+@media (max-width: 760px) {
+    .hotte-page + .footer {
+        display: none;
+    }
+}
+
+/* ---- Apple-style scroll runway & sticky full-bleed stage ---- */
+
+.hotte-runway {
+    position: relative;
+    width: 100%;
+    height: 360vh;
+}
+
+.hotte-runway--static {
+    height: 100svh;
+}
+
+.hotte-stage {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100svh;
+    overflow: hidden;
+    background: radial-gradient(circle at 55% 42%, #1d223f 0%, #0b0e1c 75%);
+    isolation: isolate;
+}
+
+.hotte-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    will-change: contents;
+}
+
+.hotte-video,
+.hotte-still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    display: block;
+    pointer-events: none;
+}
+
+/* The drawing's snowflakes, falling live (Event.tsx, useSnow). Zoomed
+   toward the sack and faded by the scroll, from Event.tsx. */
+.hotte-snow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+    transform-origin: 66% 32%;
+}
+
+/* Atmospheric vignette that deepens gently once inside the linen sack */
+.hotte-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse 72% 72% at 50% 52%,
+        rgba(8, 6, 5, 0.14) 0%,
+        rgba(8, 6, 5, 0.56) 66%,
+        rgba(6, 4, 3, 0.86) 100%
+    );
+    /* opacity, and the hero/inside/rail fill below, are set by Event.tsx
+       from the scroll progress on desktop, or via data-mobile-stage on phones. */
+    opacity: 0.25;
+}
+
+/* ---- Hero intro overlay (scroll = 0 -> 18%) ---- */
+
+.hotte-hero {
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: clamp(28px, 6vh, 64px);
+    z-index: 12;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    pointer-events: none;
+    will-change: opacity, transform;
+}
+
+/* The overlays over the drawing are Limblight's own surfaces (the
+   theme's page colour, a hairline, a small radius), so they read as the
+   site's UI laid over the art in both Nuit and Rose Néon. */
+.hotte-hero__copy {
+    max-width: 560px;
+    padding: 18px 22px 20px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+
+.hotte-hero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin-bottom: 10px;
+}
+
+.hotte-hero__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.hotte-hero__title {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(32px, 4.8vw, 58px);
+    line-height: 0.98;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+}
+
+/* The edition, set beside the title rather than inside it: a small
+   italic serif numeral in a hairline accent frame, raised to the title's
+   cap height. It sits in the h1, so the heading still reads "La Hotte de
+   la Sorcière Verte 2026" to a screen reader. */
+.hotte-hero__year {
+    display: inline-block;
+    margin-left: 0.22em;
+    padding: 0.08em 0.34em 0.12em;
+    border: 1px solid color-mix(in srgb, var(--accent) 58%, var(--ink));
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    font-size: 0.4em;
+    font-style: italic;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    /* The numeral is text, so it takes the card's own ink rather than
+       the accent: on this card the accent is Rose Neon's deep magenta
+       over the theme's page colour, which only reached 3.8:1. The accent
+       stays in the frame and in the wash behind it, where it is
+       decoration and carries no contrast duty. */
+    color: var(--ink);
+    vertical-align: 0.5em;
+    white-space: nowrap;
+}
+
+.hotte-hero__sub {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-2);
+}
+
+/* ---- Artwork colophon ----
+   The green witch is a member's drawing, credited at the foot of the hero
+   card the way a print page credits its illustrator: a hairline rule, a
+   mono label set against the card's edge, and the artist's own avatar and
+   name at the other end. No separator glyph -- the rule and the split are
+   the typography.
+
+   Contrast on this card (--bg at 92%): the label's --ink-2 is 9.5:1 in
+   Nuit (#b9b5ab on #0d0d0c) and 7.9:1 in Rose Néon (#4f4840 on #f5f0e8);
+   the name takes full --ink, 15.6:1 and 16.5:1. The accent appears only
+   in the hover underline, where it carries no contrast duty. */
+.hotte-hero__colophon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 14px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+}
+
+.hotte-hero__colophon-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+
+.hotte-hero__colophon-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.2;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+/* A long name gives way rather than wrapping the colophon onto two lines. */
+.hotte-hero__colophon-who > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Underlined on hover/focus only: at rest the colophon stays a quiet
+   credit rather than a call to action. */
+a.hotte-hero__colophon-who:hover > span,
+a.hotte-hero__colophon-who:focus-visible > span {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 3px;
+}
+
+/* The shared avatar, shrunk to a crisp line-height dot and reframed on the
+   card's own hairline instead of the 2px --bg ring it wears in lists. */
+.hotte-hero__colophon-who .avatar {
+    width: 18px;
+    height: 18px;
+    border-width: 1px;
+    border-color: var(--line);
+    font-size: 8px;
+}
+
+.hotte-hero__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.hotte-enter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 22px;
+    border-radius: 3px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+        gap 0.35s var(--ease),
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.hotte-enter-btn:hover {
+    gap: 16px;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+}
+
+.hotte-scroll-hint {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(244, 239, 230, 0.72);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+/* ---- Subtle loading pill & scroll rail ---- */
+
+.hotte-loader {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 25;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    border: 1px solid var(--line);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink-2);
+}
+
+.hotte-loader__bar {
+    width: 72px;
+    height: 2px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+.hotte-loader__fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.18s linear;
+}
+
+.hotte-rail {
+    position: absolute;
+    right: max(12px, calc(var(--gutter) * 0.45));
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 22;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.hotte-rail__track {
+    position: relative;
+    width: 1px;
+    height: 120px;
+    background: rgb(239 235 227 / 0.28);
+    overflow: hidden;
+}
+
+.hotte-rail__fill {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 100%;
+    transform-origin: top;
+    transform: scaleY(0);
+    background: var(--accent);
+}
+
+.hotte-rail__btn {
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    color: var(--ink-2);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 6px 9px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background 0.2s ease;
+}
+
+.hotte-rail__btn:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+}
+
+.hotte-rail__btn[data-active="true"] {
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+/* ---- Missing frames fallback banner ---- */
+
+.hotte-fallback-bg {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(
+            circle at 60% 35%,
+            rgba(72, 150, 76, 0.22),
+            transparent 45%
+        ),
+        radial-gradient(
+            circle at 30% 70%,
+            rgba(239, 235, 227, 0.07),
+            transparent 50%
+        ),
+        linear-gradient(180deg, #1b2042 0%, #0d1020 100%);
+}
+
+/* ---- Inside the sack: 3D DVD Stack Stage ---- */
+
+.hotte-inside {
+    position: absolute;
+    /* bottom: room for the footer that slides in once inside */
+    inset: calc(var(--header-h) + 8px) var(--gutter) 64px;
+    z-index: 16;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+/* The bar carries the flim picker, whose list and justification card hang
+   below it over the floor. The bar comes before .dvd-floor-scene in the
+   DOM, so without a layer of its own the 3D cases would paint over them. */
+.hotte-inside__bar {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    /* Keeps the picker and the Aperçu select clear of the fixed view
+       toggle at the widths where this bar reaches that corner. */
+    padding-right: var(--hotte-view-reserve);
+    opacity: 0;
+    will-change: opacity, transform;
+}
+
+.hotte-inside__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.hotte-inside__kicker {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    /* over the inside of the sack (always dark), in either theme */
+    color: rgb(239 235 227 / 0.72);
+    text-shadow: 0 2px 10px rgb(0 0 0 / 0.8);
+}
+
+.hotte-inside__title {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(26px, 3.2vw, 42px);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    color: #efebe3;
+    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.65);
+}
+
+.hotte-inside__controls {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.hotte-source-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 10px 0 12px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    border: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--muted);
+    transition: border-color 0.2s ease;
+}
+
+.hotte-source-pill:hover,
+.hotte-source-pill:focus-within {
+    border-color: var(--ink-2);
+}
+
+.hotte-source-select {
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    outline: none;
+    max-width: 220px;
+}
+
+.hotte-source-select option {
+    background: var(--bg-2);
+    color: var(--ink);
+}
+
+/* ---- Dropping a flim in the sack (Event.tsx, HotteFilmAdder) ----
+   The site's own editorial pill, in the theme's tokens like the source
+   picker beside it: it reads the same in Nuit and in Rose Néon, and its
+   list/card are opaque so neither the linen nor the DVDs show through. */
+
+/* Deliberately not a positioned ancestor: the list and the justification
+   card hang from .hotte-inside__bar instead, which spans the whole inside
+   width. Anchored to the picker itself they would run off the screen at
+   the widths where the bar has not wrapped yet and the pill sits in the
+   middle of its row. */
+.hotte-add {
+    display: inline-flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.hotte-add__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    border: 1px solid var(--line);
+    transition: border-color 0.2s ease;
+}
+
+.hotte-add__pill:hover,
+.hotte-add__pill:focus-within {
+    border-color: var(--ink-2);
+}
+
+.hotte-add__icon {
+    display: inline-flex;
+    color: var(--muted);
+}
+
+.hotte-add__input {
+    width: 190px;
+    max-width: 46vw;
+    min-width: 0;
+    padding: 7px 0;
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+.hotte-add__input::placeholder {
+    color: var(--muted);
+}
+
+/* the browser's own clear cross, which the pill has no room for */
+.hotte-add__input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.hotte-add__panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 5;
+    width: min(380px, calc(100vw - 32px));
+    padding: 6px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+.hotte-add__note {
+    margin: 0;
+    padding: 9px 8px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+}
+
+.hotte-add__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: min(46vh, 330px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.hotte-add__hit {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 6px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.hotte-add__hit[data-active="true"]:not(:disabled) {
+    background: var(--bg-3);
+}
+
+.hotte-add__hit:disabled {
+    cursor: default;
+}
+
+.hotte-add__thumb {
+    flex: none;
+    width: 30px;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+}
+
+.hotte-add__thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hotte-add__hit-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.hotte-add__hit-title {
+    font-size: 13px;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* already in the sack: the row is inert, and reads as it */
+.hotte-add__hit:disabled .hotte-add__hit-title {
+    color: var(--muted);
+}
+
+.hotte-add__hit-year {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+.hotte-add__badge {
+    flex: none;
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* Not a Christmas flim as far as TMDB is concerned: nothing is kept
+   until its adder says why it belongs in the sack. */
+.hotte-add__why {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: min(420px, calc(100vw - 32px));
+    padding: 12px;
+}
+
+.hotte-add__why-film {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.hotte-add__why-head {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 1.12;
+    color: var(--ink);
+}
+
+.hotte-add__why-label {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--ink-2);
+}
+
+.hotte-add__why-field {
+    width: 100%;
+    padding: 8px 9px;
+    resize: vertical;
+    border-radius: 3px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.hotte-add__why-field::placeholder {
+    color: var(--muted);
+}
+
+.hotte-add__why-field:focus-visible {
+    outline: none;
+    border-color: var(--ink-2);
+}
+
+.hotte-add__why-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.hotte-add__btn {
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 3px;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease;
+}
+
+.hotte-add__btn:hover:not(:disabled) {
+    border-color: var(--ink);
+}
+
+.hotte-add__btn--go {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+}
+
+.hotte-add__btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.hotte-add__error {
+    align-self: flex-end;
+    max-width: min(380px, calc(100vw - 32px));
+    margin: 6px 0 0;
+    padding: 7px 9px;
+    border-radius: 3px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--bad);
+}
+
+.hotte-inside__empty {
+    margin: auto;
+    padding: 22px 26px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border: 1px solid var(--line);
+    text-align: center;
+    max-width: 420px;
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.2;
+    color: var(--ink);
+    opacity: 0;
+    will-change: opacity, transform;
+}
+
+/* ---- DVD cases scattered over the sack's floor ----
+   Each case is a real box (top = cover, front = spine, two sides) lying on
+   a floor seen from above at an angle. The page passes the floor's shape
+   (--floor-h, --case-w: fractions of the floor width) and each case's spot
+   (--x, --y, --turn, --level: cases underneath it), computed in Event.tsx
+   with the same numbers, so overlapping cases sit on top of each other. */
+
+.dvd-floor-scene {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1500px;
+    perspective-origin: 50% 0%;
+    /* Painted from the start at opacity 0 (not visibility: hidden), so the
+       3D cases are already rasterised when the camera enters the sack. */
+    opacity: 0;
+    will-change: opacity, transform;
+}
+
+.dvd-floor {
+    --fw: min(1040px, 92vw, calc((100svh - 230px) / (var(--floor-h) * 0.68)));
+    --w: calc(var(--fw) * var(--case-w));
+    --d: calc(var(--w) * var(--case-ratio));
+    --t: calc(var(--w) * 0.085);
+    position: relative;
+    width: var(--fw);
+    height: calc(var(--fw) * var(--floor-h));
+    transform-style: preserve-3d;
+    transform: rotateX(var(--floor-tilt, 47deg));
+}
+
+.dvd-flat {
+    position: absolute;
+    left: calc(var(--x) * 100% - var(--w) / 2);
+    top: calc(var(--y) * 100% - var(--d) / 2);
+    width: var(--w);
+    height: var(--d);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--level) * var(--t))) rotateZ(var(--turn));
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    outline: none;
+}
+
+/* Picked up off the pile: always clears the tallest stacked neighbor. */
+.dvd-flat:hover,
+.dvd-flat:focus-visible {
+    transform: translateZ(calc((var(--max-level, 3) + 2) * var(--t)))
+        rotateZ(calc(var(--turn) * 0.5)) scale(1.05);
+}
+
+.dvd-flat__face {
+    position: absolute;
+    backface-visibility: hidden;
+}
+
+.dvd-flat__top {
+    inset: 0;
+    transform: translateZ(var(--t));
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--spine-dark, #1b2136);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+/* Full Tomb Index box front rendered proportionally on each scattered case. */
+.dvd-flat__top.tomb-lid-front {
+    --frame: 0.7em;
+    --gx: 28%;
+    --gy: 18%;
+    font-size: calc(var(--w) / 22.8);
+    line-height: 1.25;
+    box-sizing: border-box;
+    color: var(--tomb-ink, #faf5eb);
+    border-radius: 0.3em 0.9em 0.9em 0.3em;
+    box-shadow:
+        0 0 1.2em color-mix(in srgb, var(--tomb-glow) 34%, transparent),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.dvd-flat[data-material="polycarbonate"] .dvd-flat__top.tomb-lid-front {
+    box-shadow:
+        0 0 1.8em color-mix(in srgb, var(--tomb-glow) 55%, transparent),
+        inset 0 0 1.4em color-mix(in srgb, var(--tomb-glow) 46%, transparent);
+}
+
+.dvd-flat[data-material="pearl-resin"] .dvd-flat__top.tomb-lid-front {
+    box-shadow:
+        0 0 1.6em
+        color-mix(in srgb, var(--tomb-glow) 50%, rgba(255, 255, 255, 0.35)),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.dvd-flat[data-material="amaray-matte"] .dvd-flat__top.tomb-lid-front {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.dvd-flat__top > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.dvd-flat__nocover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    text-align: center;
+    font-family: var(--serif, serif);
+    font-size: calc(var(--w) * 0.12);
+    background: var(--spine-bg, #2e3859);
+}
+
+/* Fallback cellophane sheen only when Tomb cover is not active. */
+.dvd-flat__top:not(.tomb-lid-front)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0) 35%,
+        rgba(0, 0, 0, 0.18) 100%
+    );
+}
+
+.dvd-flat:hover .dvd-flat__top,
+.dvd-flat:focus-visible .dvd-flat__top,
+.dvd-flat[data-material]:hover .dvd-flat__top.tomb-lid-front,
+.dvd-flat[data-material]:focus-visible .dvd-flat__top.tomb-lid-front {
+    box-shadow:
+        inset 0 0 0 2px var(--accent),
+        0 0 0 1px var(--accent),
+        0 18px 40px rgb(0 0 0 / 0.55);
+}
+
+.dvd-flat__spine {
+    left: 0;
+    width: var(--w);
+    top: calc(var(--d) - var(--t));
+    height: var(--t);
+    transform-origin: bottom;
+    transform: rotateX(-90deg);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 6px 0 4px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.3)),
+        var(--tomb-spine, var(--spine-bg));
+    color: var(--tomb-ink, var(--spine-ink, #faf5eb));
+    box-shadow: inset 0 0 0 1px
+        color-mix(
+            in srgb,
+            var(--tomb-border, rgba(255, 255, 255, 0.16)) 55%,
+            transparent
+        );
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: calc(var(--t) * 0.6);
+    line-height: 1;
+}
+
+.dvd-flat__side {
+    top: 0;
+    width: var(--t);
+    height: var(--d);
+    background:
+        linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.44),
+            rgba(255, 255, 255, 0.14) 48%,
+            rgba(0, 0, 0, 0.38)
+        ),
+        var(--tomb-shell, var(--spine-dark));
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--tomb-spine-dark, #0d0c0b) 65%, transparent);
+}
+
+.dvd-flat[data-material="polycarbonate"] .dvd-flat__side,
+.dvd-flat[data-material="polycarbonate"] .dvd-flat__spine {
+    box-shadow:
+        0 0 10px color-mix(in srgb, var(--tomb-glow) 55%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--tomb-glow) 45%, transparent);
+}
+
+.dvd-flat__side--right {
+    left: calc(var(--w) - var(--t));
+    transform-origin: right;
+    transform: rotateY(90deg);
+}
+
+.dvd-flat__side--left {
+    left: 0;
+    transform-origin: left;
+    transform: rotateY(-90deg);
+}
+
+.dvd-flat__badge {
+    flex: none;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 0.8em;
+    letter-spacing: 0.06em;
+    padding: 0 3px;
+    border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+    border-radius: 1px;
+}
+
+.dvd-flat__title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    text-align: left;
+}
+
+/* On the floor under the case, however high the case sits. */
+.dvd-flat__shadow {
+    position: absolute;
+    inset: -10%;
+    transform: translateZ(calc(var(--level) * var(--t) * -1 + 1px));
+    background: radial-gradient(
+        closest-side,
+        rgba(0, 0, 0, 0.5),
+        rgba(0, 0, 0, 0)
+    );
+    pointer-events: none;
+}
+
+/* ---- A flim just dropped in the sack ----
+   The case falls out of the sack's mouth, tumbling, and lands flat on the
+   pile: one keyframe run on the case, one on its floor shadow, one on the
+   ring of linen dust its corner kicks up. The timing lives in the
+   keyframes' own `animation-timing-function` -- gravity on the way down,
+   a short clatter after the first contact -- rather than in an
+   overshooting easing curve, so no control point leaves 0..1.
+
+   The resting 100% frame is exactly .dvd-flat's own transform, so the
+   class coming off at animationend changes nothing on screen. Its
+   transition is dropped meanwhile: the keyframes are the motion, and the
+   cases already on the floor keep that transition to slide to their new
+   spots as the pile rebalances around the newcomer. */
+.dvd-flat--dropping {
+    animation: dvd-drop-in 1.15s both;
+    transition: none;
+}
+
+@keyframes dvd-drop-in {
+    0% {
+        animation-timing-function: cubic-bezier(0.32, 0, 0.72, 0.2);
+        opacity: 0;
+        transform: translateZ(calc(var(--level) * var(--t) + 460px))
+            translateY(-80px) rotateX(34deg) rotateY(-22deg)
+            rotateZ(calc(var(--turn) - 28deg));
+    }
+
+    /* into the light of the sack's opening, still falling and turning */
+    14% {
+        animation-timing-function: cubic-bezier(0.32, 0, 0.72, 0.2);
+        opacity: 1;
+        transform: translateZ(calc(var(--level) * var(--t) + 330px))
+            translateY(-45px) rotateX(24deg) rotateY(-14deg)
+            rotateZ(calc(var(--turn) - 18deg));
+    }
+
+    /* flat on the pile: first contact */
+    64% {
+        animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+        opacity: 1;
+        transform: translateZ(calc(var(--level) * var(--t))) translateY(0)
+            rotateX(0deg) rotateY(0deg) rotateZ(calc(var(--turn) + 2deg));
+    }
+
+    /* the hollow clap a keep case makes as it settles */
+    75% {
+        animation-timing-function: cubic-bezier(0.55, 0.06, 0.68, 0.19);
+        transform: translateZ(calc(var(--level) * var(--t) + 20px))
+            translateY(0) rotateX(-6deg) rotateY(4deg)
+            rotateZ(calc(var(--turn) - 1.5deg));
+    }
+
+    87% {
+        animation-timing-function: ease-out;
+        transform: translateZ(calc(var(--level) * var(--t))) translateY(0)
+            rotateX(1.5deg) rotateY(-1deg) rotateZ(calc(var(--turn) + 0.5deg));
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateZ(calc(var(--level) * var(--t)))
+            rotateZ(var(--turn));
+    }
+}
+
+/* The shadow stays on the floor the whole way down: wide and faint under
+   an airborne case, tight and dark the moment it lands. */
+.dvd-flat--dropping .dvd-flat__shadow {
+    animation: dvd-drop-shadow 1.15s both;
+}
+
+@keyframes dvd-drop-shadow {
+    0% {
+        animation-timing-function: cubic-bezier(0.32, 0, 0.72, 0.2);
+        opacity: 0;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 1px))
+            scale(1.55);
+    }
+
+    14% {
+        animation-timing-function: cubic-bezier(0.32, 0, 0.72, 0.2);
+        opacity: 0.3;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 1px))
+            scale(1.42);
+    }
+
+    64% {
+        animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+        opacity: 1;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 1px)) scale(1);
+    }
+
+    75% {
+        animation-timing-function: cubic-bezier(0.55, 0.06, 0.68, 0.19);
+        opacity: 0.74;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 1px))
+            scale(1.1);
+    }
+
+    87% {
+        animation-timing-function: ease-out;
+        opacity: 1;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 1px))
+            scale(1.01);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 1px)) scale(1);
+    }
+}
+
+/* The contact itself: a flat ring of linen dust, gone in a blink. Lives
+   only while the case is dropping (Event.tsx renders it then). */
+.dvd-flat__impact {
+    position: absolute;
+    inset: -16%;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateZ(calc(var(--level) * var(--t) * -1 + 2px));
+    background: radial-gradient(
+        closest-side,
+        transparent 56%,
+        rgba(226, 214, 190, 0.42) 73%,
+        transparent 88%
+    );
+    animation: dvd-drop-impact 1.15s linear both;
+}
+
+@keyframes dvd-drop-impact {
+    0%,
+    63% {
+        opacity: 0;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 2px))
+            scale(0.72);
+    }
+
+    67% {
+        opacity: 0.9;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 2px))
+            scale(0.94);
+    }
+
+    95%,
+    100% {
+        opacity: 0;
+        transform: translateZ(calc(var(--level) * var(--t) * -1 + 2px))
+            scale(1.26);
+    }
+}
+
+/* "Retirer de la hotte": the quiet counterpart to the accent-coloured
+   "Ouvrir la fiche", on the same row. */
+.dvd-info__remove {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 3px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.dvd-info__remove:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+}
+
+.hotte-inside__foot {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(244, 239, 230, 0.66);
+    text-align: center;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    opacity: 0;
+    will-change: opacity, transform;
+}
+
+/* ---- Pulled-out 3D DVD showcase ----
+   A Limblight dialog (the theme's surfaces, a hairline, a small radius):
+   on the left a darker stage where the case is the hero, on the right the
+   film's sheet in the site's type (Instrument Serif title, Geist meta,
+   Geist Mono counter and buttons).
+
+   --tomb-case-w sizes the case (TombDvdCase.css derives height, depth and
+   every inner size from it): about a quarter of the screen's width, held
+   down on short screens so the closed case and its buttons still fit. */
+
+.dvd-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 160;
+    display: flex;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(var(--header-h) + 16px) var(--gutter) 24px;
+    /* Deliberately a plain opaque scrim and no backdrop-filter: this is a
+       full-viewport overlay, and blurring through it re-blurred the whole
+       3D floor plus the snow canvas on every single frame (the same reason
+       nothing blurs over the scroll canvas -- docs/features/event-hotte.md).
+       Dark enough to read as a scrim on its own, and sharper for it. */
+    background: rgb(7 6 11 / 0.86);
+    animation: hotte-fade-in 0.28s var(--ease);
+}
+
+@keyframes hotte-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.dvd-showcase {
+    --tomb-case-w: clamp(
+        290px,
+        min(24vw, calc((100svh - 300px) * 0.68)),
+        355px
+    );
+    --stage-pad: clamp(20px, 2.4vw, 36px);
+    position: relative;
+    /* margin: auto centres it, and lets the backdrop scroll to its top
+       when it is taller than the screen */
+    margin: auto;
+    width: 100%;
+    max-width: 1220px;
+    display: grid;
+    grid-template-columns:
+        calc(var(--tomb-case-w) * 1.64 + var(--stage-pad) * 2)
+        minmax(0, 1fr);
+    align-items: stretch;
+    color: var(--ink);
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 40px 120px rgb(0 0 0 / 0.55);
+    animation: dvd-pull-in 0.45s cubic-bezier(0.18, 0.92, 0.25, 1);
+}
+
+@keyframes dvd-pull-in {
+    from {
+        opacity: 0;
+        transform: translateY(28px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* The stage: the case, its floor shadow and its three buttons. */
+.dvd-showcase > .tomb-dvd {
+    justify-content: center;
+    padding: calc(var(--stage-pad) + 8px) var(--stage-pad) var(--stage-pad);
+    background: var(--bg);
+    border-right: 1px solid var(--line);
+    border-radius: 6px 0 0 6px;
+}
+
+.dvd-showcase__close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 4;
+    width: 34px;
+    height: 34px;
+    border-radius: 3px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--ink-2);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.dvd-showcase__close:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+}
+
+/* ---- The film's sheet beside the case ---- */
+
+.dvd-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    min-width: 0;
+    padding: calc(var(--stage-pad) + 24px) clamp(24px, 3.4vw, 52px)
+        var(--stage-pad);
+}
+
+.dvd-info__index {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.dvd-info__index strong {
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.dvd-info__title {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(34px, 3.5vw, 54px);
+    line-height: 0.98;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    text-wrap: balance;
+}
+
+.dvd-info__meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--ink-2);
+}
+
+.dvd-info__dot {
+    margin: 0 0.55em;
+    color: var(--muted);
+}
+
+.dvd-info__rating {
+    color: var(--ink);
+}
+
+.dvd-info__tags {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dvd-info__tags li {
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.dvd-info__overview {
+    margin: 4px 0 0;
+    max-width: 58ch;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    max-height: calc(1.6em * 7);
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.dvd-info__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+
+.dvd-info__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 3px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition:
+        gap 0.35s var(--ease),
+        background 0.2s ease,
+        color 0.2s ease;
+}
+
+.dvd-info__link:hover {
+    gap: 16px;
+    background: var(--ink);
+    color: var(--bg);
+}
+
+.dvd-info__nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.dvd-nav-btn {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 3px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.dvd-nav-btn:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+}
+
+/* ---- The 3D / 2D view toggle ----
+   Fixed in the viewport's top-right corner under the header, so it is
+   there in the hero view and inside the sack, in the ride and in the flat
+   list, on desktop and on a phone. A flat editorial segmented pill: the
+   theme's page colour, one hairline, a crisp accent segment for the view
+   in use and no glow anywhere. Contrast on the pill (--bg at 94% over the
+   page's night blue): --ink-2 is 9.4:1 in Nuit and 6.4:1 in Rose Néon; the
+   active segment is --accent-ink on --accent, 14.6:1 and 6.2:1. The modal
+   backdrop (z-index 160) covers it, as it should. */
+.hotte-view {
+    position: fixed;
+    top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 12px);
+    right: var(--gutter);
+    z-index: 45;
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    overflow: hidden;
+}
+
+.hotte-view__btn {
+    min-height: 30px;
+    padding: 0 11px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        background 0.2s ease;
+}
+
+.hotte-view__btn + .hotte-view__btn {
+    border-left: 1px solid var(--line);
+}
+
+.hotte-view__btn:hover {
+    color: var(--ink);
+}
+
+.hotte-view__btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* ---- The flat list (mode === "2d") ----
+   An ordinary scrolling document: a hero band with the ride's own first
+   frame as a still, then the sack as a grid of posters. Nothing here is
+   sticky, nothing has a perspective or preserve-3d, nothing is blurred,
+   and Event.tsx starts no frame loader, no snow loop, no scroll listeners
+   and no poster-colour sampling while it is on screen. */
+.hotte-page--2d {
+    min-height: 100svh;
+}
+
+.hotte-2d-hero {
+    position: relative;
+    min-height: min(84svh, 760px);
+    display: flex;
+    overflow: hidden;
+}
+
+/* Cropped exactly as the ride crops frame 1 (FOCUS_KEYS' 72% in
+   Event.tsx); a phone gets the pre-cropped portrait still instead, which
+   is already centred on the sack. */
+.hotte-2d-hero__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: var(--hotte-flat-focus, 72%) 50%;
+}
+
+.hotte-2d-hero__scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(8, 6, 5, 0.5) 0%,
+        rgba(8, 6, 5, 0.1) 26%,
+        rgba(8, 6, 5, 0.4) 64%,
+        rgba(6, 4, 3, 0.84) 100%
+    );
+}
+
+.hotte-2d-hero__inner {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: calc(var(--header-h) + 72px) var(--gutter) clamp(28px, 6vh, 64px);
+}
+
+.hotte-2d-sack {
+    padding: clamp(28px, 5vh, 56px) var(--gutter) clamp(56px, 9vh, 112px);
+    scroll-margin-top: calc(var(--header-h) + 12px);
+}
+
+/* The ride fades this bar in with the camera; here it is just a header. */
+.hotte-inside__bar--flat {
+    margin: 0 auto 22px;
+    opacity: 1;
+    will-change: auto;
+}
+
+.hotte-inside__empty--flat {
+    margin: 0 auto;
+    opacity: 1;
+    will-change: auto;
+}
+
+.hotte-2d-grid {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: clamp(14px, 1.8vw, 24px);
+}
+
+.hotte-2d-card {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.hotte-2d-card__poster {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    /* the placeholder behind a missing poster */
+    background: #16161b;
+    transition:
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.hotte-2d-card__poster > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hotte-2d-card:hover .hotte-2d-card__poster,
+.hotte-2d-card:focus-visible .hotte-2d-card__poster {
+    border-color: var(--ink-2);
+    transform: translateY(-3px);
+}
+
+/* "There is a note in this one": a folded corner of the same yellow paper
+   as the note itself, in the poster's top corner. Pure CSS, and it says
+   nothing -- the words are the member's, and they are read by opening it. */
+.hotte-2d-card__note {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    clip-path: polygon(100% 0, 0 0, 100% 100%);
+    background: linear-gradient(225deg, #f8ea9e 0%, #ecd978 62%, #c7ab46 100%);
+}
+
+.hotte-2d-card__caption {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+/* Over the page's night blue in either theme (15.3:1 and 6.9:1). */
+.hotte-2d-card__title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.25;
+    color: #efebe3;
+}
+
+.hotte-2d-card__year {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: rgb(239 235 227 / 0.68);
+}
+
+/* A flim dropped in the sack lands in the grid: a short fall and a settle,
+   opacity and transform only, no easing control point outside 0..1. */
+.hotte-2d-card--dropping {
+    animation: hotte-2d-drop 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hotte-2d-drop {
+    from {
+        opacity: 0;
+        transform: translateY(-36px) scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ---- The flat list's showcase ----
+   The ride's dialog without one 3D mount: the poster as a framed <img>
+   where the hinged case stands, and the note set in the sheet since there
+   is no lid to stick it inside. */
+.dvd-showcase--flat {
+    --flat-art-w: clamp(220px, 26vw, 320px);
+    grid-template-columns:
+        calc(var(--flat-art-w) + var(--stage-pad) * 2)
+        minmax(0, 1fr);
+}
+
+.hotte-flat-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--stage-pad) + 8px) var(--stage-pad) var(--stage-pad);
+    background: var(--bg);
+    border-right: 1px solid var(--line);
+    border-radius: 6px 0 0 6px;
+}
+
+/* The poster and, when the flim was seen during the event, its seal
+   (SeenMarks.tsx) -- sized off the poster as the case front sizes it. */
+.hotte-flat-art__poster {
+    position: relative;
+    display: block;
+    width: var(--flat-art-w);
+    max-width: 100%;
+    font-size: calc(var(--flat-art-w) / 22.8);
+}
+
+.hotte-flat-art__poster > img,
+.hotte-flat-art__blank {
+    display: block;
+    width: var(--flat-art-w);
+    max-width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: #16161b;
+}
+
+/* The same note as the one stuck inside the 3D case's lid (.tomb-postit in
+   TombDvdCase.css): warm matte paper, a duller band of adhesive across the
+   top, a corner lifting off, placed a couple of degrees off square. Only
+   the member's own words and their name, in the same dark ink. */
+.hotte-flat-postit {
+    position: relative;
+    align-self: flex-start;
+    width: min(330px, 100%);
+    min-height: 124px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 30px 18px 16px;
+    transform: rotate(-1.4deg);
+    background: linear-gradient(180deg, #f4e17e 0%, #f8ea9e 100%);
+    box-shadow:
+        0 6px 14px rgb(0 0 0 / 0.3),
+        inset 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+
+.hotte-flat-postit::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 22px;
+    background: linear-gradient(
+        180deg,
+        rgba(126, 104, 28, 0.17),
+        rgba(126, 104, 28, 0.04) 72%,
+        transparent
+    );
+}
+
+.hotte-flat-postit::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(
+        315deg,
+        rgba(60, 48, 10, 0.26),
+        rgba(60, 48, 10, 0.05) 48%,
+        transparent 68%
+    );
+}
+
+.hotte-flat-postit__text {
+    margin: 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 17px;
+    line-height: 1.3;
+    color: #231d12;
+    overflow-wrap: anywhere;
+}
+
+.hotte-flat-postit__who {
+    margin-top: auto;
+    align-self: flex-end;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: #3d3419;
+    overflow-wrap: anywhere;
+}
+
+/* ---- Responsive ---- */
+
+/* Too narrow for the two columns: the stage on top, the sheet below. */
+@media (max-width: 980px) {
+    .dvd-showcase--flat {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hotte-flat-art {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        border-radius: 6px 6px 0 0;
+    }
+}
+
+@media (max-width: 980px) {
+    .dvd-showcase {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 760px;
+    }
+
+    .dvd-showcase > .tomb-dvd {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        border-radius: 6px 6px 0 0;
+    }
+
+    .dvd-info {
+        padding: var(--stage-pad) clamp(20px, 4vw, 40px)
+            calc(var(--stage-pad) + 8px);
+    }
+
+    .dvd-info__overview {
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+    }
+}
+
+/* Phones: the dialog fills the screen above the safe areas and scrolls
+   inside itself (above the tab bar, which sits under the backdrop); the
+   case takes most of the width (TombDvdCase.css sizes it there). Wide
+   open, the case clips at the dialog's edges rather than scrolling the
+   page sideways. */
+@media (max-width: 820px) {
+    .dvd-modal-backdrop {
+        overflow: hidden;
+        padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px
+            calc(env(safe-area-inset-bottom, 0px) + 12px);
+    }
+
+    .dvd-showcase {
+        --stage-pad: 16px;
+        max-height: calc(
+            100dvh -
+            24px -
+            env(safe-area-inset-top, 0px) -
+            env(safe-area-inset-bottom, 0px)
+        );
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .dvd-showcase > .tomb-dvd {
+        padding-top: 52px;
+    }
+
+    .dvd-showcase__close {
+        top: 10px;
+        right: 10px;
+    }
+
+    .dvd-info {
+        gap: 14px;
+        padding-bottom: 24px;
+    }
+
+    .dvd-info__title {
+        font-size: clamp(30px, 8.4vw, 40px);
+    }
+
+    .dvd-info__actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .dvd-info__link {
+        justify-content: center;
+    }
+
+    .dvd-info__nav {
+        margin-left: 0;
+    }
+
+    .dvd-nav-btn {
+        flex: 1;
+    }
+}
+
+@media (max-width: 760px) {
+    .hotte-hero {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 20px);
+    }
+
+    /* The colophon's rule already closes the copy, so the card gives its
+       bottom padding back to it rather than stacking both. */
+    .hotte-hero__copy {
+        padding: 13px 16px 10px;
+    }
+
+    .hotte-hero__title {
+        font-size: clamp(26px, 7.2vw, 36px);
+    }
+
+    .hotte-hero__year {
+        font-size: 0.44em;
+        vertical-align: 0.42em;
+    }
+
+    .hotte-hero__sub {
+        font-size: 13px;
+        margin-top: 8px;
+    }
+
+    /* On a 375-390px phone the colophon costs ~31px of card height, part
+       of it clawed back from .hotte-hero__copy's bottom padding above. */
+    .hotte-hero__colophon {
+        gap: 10px;
+        margin-top: 10px;
+        padding-top: 8px;
+    }
+
+    .hotte-hero__colophon-label {
+        letter-spacing: 0.1em;
+    }
+
+    .hotte-hero__colophon-who {
+        font-size: 12px;
+    }
+
+    .hotte-hero__colophon-who .avatar {
+        width: 16px;
+        height: 16px;
+    }
+
+    .hotte-hero__actions {
+        align-items: center;
+    }
+
+    .hotte-enter-btn {
+        justify-content: center;
+        padding: 13px 24px;
+        font-size: 13px;
+    }
+
+    .hotte-rail {
+        display: none;
+    }
+
+    .hotte-inside {
+        inset: calc(var(--header-h) + 8px) 14px
+            calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 14px);
+    }
+
+    .hotte-add__panel {
+        width: min(380px, calc(100vw - 28px));
+    }
+
+    .hotte-add__why {
+        width: min(420px, calc(100vw - 28px));
+    }
+
+    .hotte-add__input {
+        width: 150px;
+    }
+
+    .hotte-inside__foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 10px;
+    }
+}
+
+/* ---- Mobile tap-to-zoom 4-layer video + crisp WebP transitions ----
+   Occlusion-safe layering so the outside witch still can never bleed through
+   when arriving inside the sack (or when starting the zoom-out):
+   - video--in stays 100% opaque while still--inside fades in on top of it,
+     and only hides after still--inside is fully opaque (0.34s delay).
+   - still--outside hides while inside and waits 0.35s into zooming-out before
+     re-arming behind video--out.
+   - still--inside waits 0.08s into zooming-out so video--out paints frame 0
+     underneath before lifting.
+   All foreground motion (hero, snow, vignette, 3D DVD floor, HUD) is driven
+   at 60fps from video.currentTime in Event.tsx. */
+
+.hotte-still--outside {
+    opacity: 1;
+    transition: none;
+}
+
+.hotte-video--in,
+.hotte-video--out,
+.hotte-still--inside {
+    opacity: 0;
+    transition: none;
+}
+
+.hotte-page--mobile[data-mobile-stage="idle"] .hotte-video--out {
+    opacity: 0;
+    transition: opacity 0.28s var(--ease);
+}
+
+.hotte-page--mobile[data-mobile-stage="zooming-in"] .hotte-video--in {
+    opacity: 1;
+    transition: opacity 0.12s linear;
+}
+
+.hotte-page--mobile[data-mobile-stage="inside"] .hotte-still--inside {
+    opacity: 1;
+    transition: opacity 0.26s var(--ease);
+}
+
+.hotte-page--mobile[data-mobile-stage="inside"] .hotte-video--in,
+.hotte-page--mobile[data-mobile-stage="inside"] .hotte-still--outside {
+    opacity: 0;
+    transition: opacity 0s linear 0.34s;
+}
+
+.hotte-page--mobile[data-mobile-stage="zooming-out"] .hotte-still--outside {
+    opacity: 1;
+    transition: opacity 0s linear 0.35s;
+}
+
+.hotte-page--mobile[data-mobile-stage="zooming-out"] .hotte-video--out {
+    opacity: 1;
+    transition: none;
+}
+
+.hotte-page--mobile[data-mobile-stage="zooming-out"] .hotte-still--inside {
+    opacity: 0;
+    transition: opacity 0.2s linear 0.08s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hotte-runway {
+        height: 100svh;
+    }
+
+    .dvd-flat,
+    .dvd-showcase,
+    .dvd-modal-backdrop {
+        animation: none;
+        transition: none;
+    }
+
+    /* A flim dropped in the sack arrives without the fall: it fades in
+       where it lands. styles.css turns every animation off outright here
+       (`*, *::before, *::after { animation: none !important }`), which is
+       the right default for anything that moves -- this one only changes
+       opacity, which reduced motion is not about, and without it a case
+       would pop in with nothing to tie it to the flim just picked. */
+    .dvd-flat--dropping {
+        /* biome-ignore lint/complexity/noImportantStyles: beats the global reduced-motion reset for an opacity-only fade */
+        animation: dvd-drop-fade 0.22s ease-out both !important;
+    }
+
+    .dvd-flat--dropping .dvd-flat__shadow,
+    .dvd-flat__impact {
+        animation: none;
+    }
+
+    @keyframes dvd-drop-fade {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    /* Same bargain in the flat list: the card fades in where it lands, and
+       needs the same !important to beat the global reset. */
+    .hotte-2d-card--dropping {
+        /* biome-ignore lint/complexity/noImportantStyles: beats the global reduced-motion reset for an opacity-only fade */
+        animation: hotte-2d-drop-fade 0.22s ease-out both !important;
+    }
+
+    .hotte-2d-card:hover .hotte-2d-card__poster,
+    .hotte-2d-card:focus-visible .hotte-2d-card__poster {
+        transform: none;
+    }
+
+    @keyframes hotte-2d-drop-fade {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+}
+
+/* ---- Phones: the toggle, and the room it needs ---- */
+
+@media (max-width: 820px) {
+    /* Clear of the close button, like the case's stage beside it. */
+    .hotte-flat-art {
+        padding-top: 52px;
+    }
+}
+
+@media (max-width: 760px) {
+    /* The bar's first row is the heading alone here, so the fixed toggle's
+       corner is only ever taken out of the heading -- the picker and the
+       Aperçu select keep the bar's full width on their own row below. */
+    .hotte-inside__bar {
+        padding-right: 0;
+    }
+
+    .hotte-inside__heading {
+        flex: 1 1 100%;
+        padding-right: var(--hotte-view-reserve);
+    }
+
+    .hotte-view__btn {
+        min-height: 34px;
+        padding: 0 13px;
+    }
+
+    .hotte-2d-hero {
+        /* the portrait still is already cropped to the sack */
+        --hotte-flat-focus: 50%;
+        min-height: min(88svh, 680px);
+    }
+
+    /* Card and button together at the foot of the band, as the ride's own
+       hero sits on a phone -- the artwork keeps the top of the screen. */
+    .hotte-2d-hero__inner {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-end;
+        gap: 12px;
+        padding: calc(var(--header-h) + 52px) var(--gutter) 28px;
+    }
+
+    .hotte-2d-hero__inner .hotte-hero__actions {
+        align-items: center;
+    }
+
+    .hotte-2d-hero__inner .hotte-enter-btn {
+        justify-content: center;
+        padding: 13px 24px;
+        font-size: 13px;
+    }
+
+    .hotte-2d-grid {
+        grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+        gap: 12px;
+    }
+
+    .hotte-2d-card__title {
+        font-size: 12.5px;
+    }
+}
+
+/* ---- Seen during the event (SeenMarks.tsx, TombDvdCase.css) ---------- */
+
+/* The scattered cases with no box of their own: same scale as a box front */
+.dvd-flat__top > .tomb-seen-seal {
+    font-size: calc(var(--w) / 22.8);
+}
+
+/* ~40px on a 150px card, clear of the folded note corner (top right) */
+.hotte-2d-card__seal {
+    font-size: 6.5px;
+}
+
+/* The flat showcase has no tray to tuck the sheet in: it sits in the sheet
+   under the note, whole, torn edge and all. */
+.tomb-seen-sheet--flat {
+    position: relative;
+    left: auto;
+    top: auto;
+    bottom: auto;
+    align-self: flex-start;
+    width: min(330px, 100%);
+    font-size: 13px;
+    padding: 1.4em 1.2em 0.9em 2.4em;
+    transform: rotate(1.2deg);
+}
+
+/* Seen or not, at a glance: a flim already seen during the event fades
+   back into the pile, and comes back to full strength under the pointer or
+   the keyboard so it can still be picked and read. On the floor the
+   opacity goes on each face and on the case's floor shadow, never on the
+   .dvd-flat button itself: opacity is a grouping property, and on the
+   button it would flatten its preserve-3d and fold the case into a card.
+   The seal fades with its case -- it is still gold enough to read. */
+.dvd-flat[data-seen="true"] .dvd-flat__face,
+.dvd-flat[data-seen="true"] .dvd-flat__shadow {
+    opacity: 0.75;
+    transition: opacity 0.25s ease;
+}
+
+/* ...and loses its design's glow (the material rules above): only the
+   unseen ones keep a halo. Hover and focus keep their accent ring. */
+.dvd-flat[data-seen="true"]:not(:hover):not(:focus-visible)
+.dvd-flat__face.dvd-flat__top {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.dvd-flat[data-seen="true"]:hover .dvd-flat__face,
+.dvd-flat[data-seen="true"]:focus-visible .dvd-flat__face,
+.dvd-flat[data-seen="true"]:hover .dvd-flat__shadow,
+.dvd-flat[data-seen="true"]:focus-visible .dvd-flat__shadow {
+    opacity: 1;
+}
+
+.hotte-2d-card[data-seen="true"] {
+    opacity: 0.75;
+    transition: opacity 0.25s ease;
+}
+
+.hotte-2d-card[data-seen="true"]:hover,
+.hotte-2d-card[data-seen="true"]:focus-visible {
+    opacity: 1;
+}
