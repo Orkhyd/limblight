@@ -22,6 +22,7 @@ import { useLiveWhere } from "../liveWhere";
 import { setNavYear } from "../navYear";
 import { programme } from "../programme";
 import { href } from "../router";
+import { matchesSearch } from "../sessionSearch";
 import { useStickyState } from "../sticky";
 import { isHotteSession } from "./hotteSeen";
 
@@ -77,12 +78,6 @@ const WALL_COLOURS = [
     ["toutes", "Tout en couleur"],
 ] as const;
 type WallColour = (typeof WALL_COLOURS)[number][0];
-
-const norm = (s: string) =>
-    s
-        .normalize("NFD")
-        .replace(/\p{Diacritic}/gu, "")
-        .toLowerCase();
 
 // The poster that trails the pointer over the index view. Written
 // straight to the DOM instead of React state so a mouse move doesn't
@@ -230,16 +225,10 @@ export const Sessions = ({
         [archive, scope],
     );
     const visible = useMemo(() => {
-        const q = norm(query.trim());
-        if (!q) return scoped;
-        return scoped.filter((s) => {
-            const film = filmOf(archive, s);
-            return [
-                s.title,
-                film?.director ?? "",
-                ...(film?.genres ?? []),
-            ].some((t) => norm(t).includes(q));
-        });
+        if (!query.trim()) return scoped;
+        return scoped.filter((s) =>
+            matchesSearch(query, s.title, filmOf(archive, s)),
+        );
     }, [archive, scoped, query]);
 
     // Programme groups the sittings into a single entry at the latest date.
