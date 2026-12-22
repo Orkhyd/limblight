@@ -1,4 +1,10 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import {
+    type CSSProperties,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 import { type ApiFilmArt, filmArt } from "../api";
 
 // The top of a film's, show's or profile's page: TMDB's textless
@@ -161,9 +167,71 @@ export const HeaderArt = ({
     ) : null;
 };
 
+// The detail page's poster with a shimmer skeleton while the image loads
+// (skipped immediately if the browser already has it cached).
+export const DetailPoster = ({
+    src,
+    srcSet,
+    sizes,
+    title,
+}: {
+    src: string | null | undefined;
+    srcSet?: string;
+    sizes?: string;
+    title: string;
+}) => {
+    const imgRef = useRef<HTMLImageElement>(null);
+    const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+    useLayoutEffect(() => {
+        const img = imgRef.current;
+        if (src && img?.complete && img.naturalWidth > 0) {
+            setLoadedSrc(src);
+        }
+    }, [src]);
+
+    const failed = Boolean(src) && failedSrc === src;
+    const ready = Boolean(src) && loadedSrc === src;
+    const loading = Boolean(src) && !ready && !failed;
+
+    return (
+        <div
+            className={
+                loading
+                    ? "detail__poster detail__poster--loading"
+                    : "detail__poster"
+            }
+        >
+            {src && !failed ? (
+                <>
+                    {loading && (
+                        <span
+                            className="detail__poster-skeleton skeleton"
+                            aria-hidden="true"
+                        />
+                    )}
+                    <img
+                        ref={imgRef}
+                        src={src}
+                        srcSet={srcSet}
+                        sizes={sizes}
+                        alt={`Affiche de ${title}`}
+                        onLoad={() => setLoadedSrc(src)}
+                        onError={() => setFailedSrc(src)}
+                    />
+                </>
+            ) : (
+                <span className="tile__fallback">{title}</span>
+            )}
+        </div>
+    );
+};
+
 // The page's h1: the logo, its alt the title, or the title typed out
-// when there's no logo or it won't load. Kept invisible while the art
-// is still coming, so the title doesn't swap under the reader's eyes.
+// when there's no logo or it won't load. Shows a skeleton placeholder
+// while the art or logo image is still loading, so the title doesn't
+// swap under the reader's eyes.
 export const DetailTitle = ({
     art,
     title,
@@ -203,14 +271,22 @@ export const DetailTitle = ({
         };
     }, [wanted, shown?.logo]);
     // No logo wanted: the title typed out. One wanted but none ready
-    // yet: the old one stays, or nothing, the h1 holding its place.
+    // yet: the old one stays, or a skeleton holds the h1's place.
     const logo = wanted ? (shown ?? null) : null;
     const pending = art === null || (wanted !== null && logo === null);
     return (
         <h1
             className={`${className}${wanted ? " detail__title--logo" : ""}${pending ? " detail__title--pending" : ""}`}
         >
-            {logo ? (
+            {pending ? (
+                <>
+                    <span className="sr-only">{title}</span>
+                    <span
+                        className="detail__title-skeleton skeleton"
+                        aria-hidden="true"
+                    />
+                </>
+            ) : logo ? (
                 <img
                     className="detail__logo"
                     src={logo.logo}

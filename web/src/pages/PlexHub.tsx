@@ -1,5 +1,7 @@
+import { PLEX_LIVE_ROUTE } from "../../../src/web/live";
 import { PLEX_HUB_PATH } from "../../../src/web/plexAuth";
 import { type ApiMe, useMe } from "../api";
+import { LiveLayer } from "../components/LiveLayer";
 import { Failure, Loading, Nav, TooltipProvider } from "../components/ui";
 import { useRoute } from "../router";
 import { RequestsPage } from "./Requests";
@@ -114,6 +116,7 @@ export const PlexHub = () => {
     const signedIn = !me.data.authEnabled || user !== null;
     return (
         <TooltipProvider>
+            {user && <LiveLayer meId={user.id} route={PLEX_LIVE_ROUTE} />}
             <Nav
                 route={route}
                 user={user}

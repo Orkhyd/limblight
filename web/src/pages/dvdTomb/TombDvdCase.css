@@ -14,8 +14,8 @@
     --w: var(--tomb-case-w, clamp(290px, 24vw, 355px));
     --h: calc(var(--w) * 1.456);
     --d: calc(var(--w) * 0.105);
-    --frame: calc(var(--w) * 0.031);
-    --disc: calc(var(--w) * 0.78);
+    --frame: 0.36em;
+    --disc: calc(var(--w) * 0.835);
     --open-scale: 0.88;
     --open-shift: 38%;
     display: flex;
@@ -50,18 +50,12 @@
 .tomb-floor {
     position: absolute;
     left: 50%;
-    bottom: 2px;
-    width: calc(var(--w) * 1.05);
-    height: calc(var(--w) * 0.1);
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: radial-gradient(
-        ellipse at center,
-        color-mix(in srgb, var(--tomb-glow) 30%, transparent) 0%,
-        rgba(0, 0, 0, 0.5) 40%,
-        transparent 72%
-    );
-    filter: blur(8px);
+    bottom: 0;
+    width: calc(var(--w) * 1.24);
+    height: calc(var(--w) * 0.12);
+    transform: translateX(-48%) rotate(-1deg);
+    background: radial-gradient(ellipse, #000b, #0006 38%, transparent 70%);
+    filter: blur(4px);
     pointer-events: none;
     transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -79,7 +73,10 @@
     --gy: 18%;
     --shift: 0%;
     --scale: 1;
-    --flip: 0deg;
+    --flip: 23deg;
+    /* The tray is behind the 3D origin. Only the visible faces should receive clicks. */
+    pointer-events: none;
+    --pitch: -4deg;
     --tilt: 1;
     position: relative;
     width: var(--w);
@@ -90,7 +87,7 @@
     transform-style: preserve-3d;
     cursor: pointer;
     transform: translateX(var(--shift)) scale(var(--scale))
-        rotateX(calc(var(--rx) * var(--tilt)))
+        rotateX(calc(var(--rx) * var(--tilt) + var(--pitch)))
         rotateY(calc(var(--ry) * var(--tilt) + var(--flip)));
     transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     animation: tomb-arrive 0.7s cubic-bezier(0.16, 1, 0.3, 1);
@@ -102,15 +99,19 @@
     --shift: var(--open-shift);
     --scale: var(--open-scale);
     --tilt: 0.45;
+    --flip: 0deg;
+    --pitch: 0deg;
 }
 
 .tomb-case.is-back {
-    --flip: 180deg;
+    --flip: 169deg;
+    --pitch: -2deg;
 }
 
 @keyframes tomb-arrive {
     from {
-        transform: rotateY(-72deg) rotateX(9deg) translateZ(-70px);
+        transform: rotateY(64deg) rotateX(-8deg)
+            translateZ(calc(var(--w) * -0.3));
     }
 }
 
@@ -121,6 +122,7 @@
 }
 
 .tomb-face {
+    pointer-events: auto;
     position: absolute;
     inset: 0;
     overflow: hidden;
@@ -141,14 +143,39 @@
 
 .tomb-tray-base {
     transform: translateZ(calc(var(--d) / -2 + 1px));
-    border-radius: 3px 9px 9px 3px;
+    border-radius: 0.32em 0.74em 0.74em 0.32em;
     background: var(--tomb-tray);
     box-shadow: inset 0 0 0 1px
         color-mix(in srgb, var(--tomb-border) 55%, transparent);
     perspective: calc(var(--w) * 2.28);
+    border: 0.22em solid var(--tomb-spine-dark);
     cursor: default;
 }
 
+/* Moulded rails and two catches in the free edge of the tray. */
+.tomb-tray-base::after {
+    content: "";
+    position: absolute;
+    inset: 0.28em;
+    border-radius: 0.22em 0.55em 0.55em 0.22em;
+    box-shadow:
+        inset 0 1px 2px #000b,
+        0 1px 1px #fff4,
+        inset 0 -1px 0 #fff2;
+    pointer-events: none;
+}
+.tomb-tray-tex::after {
+    content: "";
+    position: absolute;
+    top: 13%;
+    right: 0.15em;
+    height: 2em;
+    width: 0.56em;
+    border-radius: 0.16em;
+    background:
+        linear-gradient(90deg, #0008, #fff5 40%, #0009), var(--tomb-spine-dark);
+    box-shadow: 0 22em var(--tomb-spine-dark);
+}
 .tomb-tray-tex {
     position: absolute;
     inset: 0;
@@ -742,6 +769,32 @@
     inset: 0;
     background: var(--tomb-back);
 }
+.tomb-back-skin img {
+    width: 100%;
+    height: 66%;
+    object-fit: cover;
+    object-position: center 64%;
+    opacity: 0.19;
+    mask-image: linear-gradient(#000 12%, transparent);
+}
+.tomb-back::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+        90deg,
+        #fff3,
+        transparent 2% 94%,
+        #0003 96%,
+        #fff2 97%,
+        #0005
+    );
+    box-shadow:
+        inset 0 1px 1px #fff7,
+        inset 0 -0.22em 0.25em #0005;
+}
 
 .tomb-back-body {
     position: absolute;
@@ -758,12 +811,19 @@
     justify-content: space-between;
     font-size: 0.82em;
     letter-spacing: 0.2em;
-    color: var(--tomb-accent);
+    color: var(--tomb-ink);
 }
 
 .tomb-back__title {
-    font-family: var(--serif);
-    font-weight: 400;
+    font-family: var(--sans);
+    letter-spacing: -0.04em;
+    font-weight: 720;
+    flex-shrink: 0;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     font-size: 2.1em;
     line-height: 1.04;
 }
@@ -778,7 +838,7 @@
 .tomb-back__text {
     margin: 0;
     font-family: system-ui, sans-serif;
-    font-size: 1.08em;
+    font-size: 0.99em;
     line-height: 1.45;
     opacity: 0.86;
     overflow: hidden;
@@ -857,40 +917,57 @@
 .tomb-edge {
     position: absolute;
     pointer-events: none;
+    backface-visibility: hidden;
+    border-radius: 0.28em;
     background: var(--tomb-spine);
-    box-shadow: inset 0 0 0 1px
-        color-mix(in srgb, var(--tomb-spine-dark) 70%, transparent);
+    box-shadow:
+        inset 0 1px 1px #fff5,
+        inset 0 -1px 1px #0009;
 }
 
 .tomb-spine {
-    top: 0;
+    top: 0.1em;
     left: 0;
     width: var(--d);
-    height: var(--h);
+    height: calc(100% - 0.2em);
     transform: translateX(calc(var(--d) / -2)) rotateY(-90deg);
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
+    padding: 1em 0;
     overflow: hidden;
+    background:
+        linear-gradient(
+            90deg,
+            #0009,
+            #fff2 12%,
+            transparent 23% 68%,
+            #fff5 86%,
+            #0006
+        ),
+        var(--tomb-spine);
 }
-
+.tomb-spine svg {
+    width: 1.45em;
+    flex: none;
+}
 .tomb-spine span {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
-    font-size: 0.86em;
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font: 680 1.22em var(--sans);
+    letter-spacing: -0.02em;
     white-space: nowrap;
-    max-height: calc(var(--h) - 2em);
+    max-height: 78%;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .tomb-edge--right {
-    top: 0;
+    top: 0.38em;
     left: calc(var(--w) - var(--d) / 2);
     width: var(--d);
-    height: var(--h);
+    height: calc(100% - 0.76em);
     transform: rotateY(90deg);
     background:
         linear-gradient(
@@ -904,15 +981,17 @@
 
 .tomb-edge--top,
 .tomb-edge--bottom {
-    left: 0;
-    width: var(--w);
+    left: 0.22em;
+    width: calc(100% - 0.6em);
     height: var(--d);
     background:
         linear-gradient(
             180deg,
             rgba(0, 0, 0, 0.4),
-            rgba(255, 255, 255, 0.1) 50%,
-            rgba(0, 0, 0, 0.4)
+            rgba(255, 255, 255, 0.1) 58%,
+            #0009 65%,
+            #fff4 76%,
+            #0004
         ),
         var(--tomb-shell);
 }
@@ -943,36 +1022,48 @@
 }
 
 .tomb-lid-front {
-    border-radius: 3px 9px 9px 3px;
-    background:
-        linear-gradient(
-            135deg,
-            rgba(255, 255, 255, 0.1),
-            transparent 40%,
-            rgba(0, 0, 0, 0.18)
-        ),
-        var(--tomb-shell);
-    border: 1px solid var(--tomb-border);
-    box-shadow:
-        0 1.8em 4em rgba(0, 0, 0, 0.7),
-        0 0 1.6em color-mix(in srgb, var(--tomb-glow) 35%, transparent);
+    border-radius: 0.32em 0.74em 0.74em 0.32em;
+    background: var(--tomb-shell);
+    box-shadow: 0.45em 1.1em 2em #0006;
 }
 
+/* The insert is printed under one continuous sleeve. The shallow roll
+   across the spine and the welded edge sit above the ink and labels. */
 .tomb-insert {
     position: absolute;
-    inset: var(--frame) var(--frame) var(--frame-bottom, var(--frame))
-        calc(var(--frame) + 0.8em);
+    inset: var(--frame) 0.27em var(--frame) 0.35em;
     overflow: hidden;
-    border-radius: 2px;
+    border-radius: 0.1em 0.45em 0.45em 0.1em;
     background: #121114;
 }
-
 .tomb-insert::after {
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     pointer-events: none;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    box-shadow:
+        inset 0.16em 0 0.22em #0004,
+        inset -0.08em 0 0.18em #0005;
+}
+.tomb-lid-front::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow:
+        inset 0 0.09em 0.08em #fff8,
+        inset 0.09em 0 0.11em #fff4,
+        inset -0.12em -0.16em 0.18em #0007,
+        inset -0.19em 0 0.08em #fff4;
+    background: linear-gradient(
+        90deg,
+        #0003,
+        transparent 2% 97%,
+        #fff3 98.2%,
+        #0002
+    );
 }
 
 .tomb-poster {
@@ -1021,65 +1112,21 @@
     letter-spacing: 0.06em;
 }
 
-.tomb-pegs,
-.tomb-crease,
-.tomb-emboss {
-    display: none;
-}
-
-.tomb-pegs i {
-    position: absolute;
-    width: 0.62em;
-    height: 0.62em;
-    border-radius: 50%;
-    background:
-        linear-gradient(
-            45deg,
-            transparent 44%,
-            rgba(0, 0, 0, 0.55) 45% 55%,
-            transparent 56%
-        ),
-        radial-gradient(
-            circle at 35% 30%,
-            rgba(255, 255, 255, 0.85),
-            color-mix(in srgb, var(--tomb-glow) 70%, #999) 55%,
-            rgba(0, 0, 0, 0.5) 100%
-        );
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
-}
-
-.tomb-pegs i:nth-child(1) {
-    top: 0.15em;
-    left: 0.25em;
-}
-
-.tomb-pegs i:nth-child(2) {
-    top: 0.15em;
-    right: 0.15em;
-}
-
-.tomb-pegs i:nth-child(3) {
-    bottom: 0.15em;
-    left: 0.25em;
-}
-
-.tomb-pegs i:nth-child(4) {
-    bottom: 0.15em;
-    right: 0.15em;
-}
-
 .tomb-crease {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0.25em;
-    width: 0.55em;
-    border-left: 1px solid rgba(255, 255, 255, 0.12);
-    border-right: 1px solid rgba(0, 0, 0, 0.6);
-    box-shadow:
-        inset -1px 0 0 rgba(255, 255, 255, 0.08),
-        1px 0 0 rgba(255, 255, 255, 0.06);
+    inset: 0 auto 0 0;
+    width: 1.55em;
     pointer-events: none;
+    background: linear-gradient(
+        90deg,
+        #0006,
+        #fff6 18%,
+        #fff1 37%,
+        #0003 56%,
+        #0007 64%,
+        #fff5 72%,
+        transparent
+    );
 }
 
 .tomb-sheen {
@@ -1087,27 +1134,21 @@
     inset: 0;
     pointer-events: none;
     background:
+        linear-gradient(
+            113deg,
+            transparent 22%,
+            #fff1 33%,
+            #fff3 39%,
+            #fff1 39.5%,
+            transparent 54%
+        )
+        var(--gx) 0 / 180% 100% no-repeat,
         radial-gradient(
-            circle at var(--gx) var(--gy),
-            rgba(255, 255, 255, 0.34),
-            rgba(255, 255, 255, 0.08) 22%,
-            transparent 48%
+            ellipse 75% 55% at var(--gx) var(--gy),
+            #fff2,
+            transparent
         ),
-        linear-gradient(
-            115deg,
-            rgba(255, 255, 255, 0.16) 0%,
-            transparent 30%,
-            transparent 62%,
-            rgba(255, 255, 255, 0.07) 100%
-        ),
-        linear-gradient(
-            90deg,
-            rgba(0, 0, 0, 0.5) 0,
-            rgba(255, 255, 255, 0.14) 0.5em,
-            rgba(0, 0, 0, 0.3) 0.9em,
-            transparent 1.3em
-        );
-    mix-blend-mode: screen;
+        linear-gradient(173deg, #fff2, transparent 8% 87%, #0002);
 }
 
 .tomb-lid-inside {
@@ -1299,256 +1340,111 @@
     );
 }
 
-/* ---- shell materials ------------------------------------------------ */
-
-:is(.tomb-dvd, .dvd-flat)[data-material="polycarbonate"] .tomb-lid-front {
-    background:
-        linear-gradient(
-            135deg,
-            rgba(255, 255, 255, 0.26),
-            rgba(255, 255, 255, 0.04) 42%,
-            rgba(255, 255, 255, 0.14)
-        ),
-        var(--tomb-shell);
-    box-shadow:
-        0 1.8em 4em rgba(0, 0, 0, 0.6),
-        0 0 2.6em color-mix(in srgb, var(--tomb-glow) 62%, transparent),
-        inset 0 0 1.6em color-mix(in srgb, var(--tomb-glow) 48%, transparent);
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="polycarbonate"] .tomb-pegs {
-    display: block;
-}
-
+/* Finish lives on the sleeve so the close-up and pile use the same print. */
 :is(.tomb-dvd, .dvd-flat)[data-material="polycarbonate"] .tomb-insert::after {
     box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--tomb-glow) 60%, transparent),
-        inset 0 0 1.2em color-mix(in srgb, var(--tomb-glow) 30%, transparent);
+        inset 0 0 0.45em #fff5,
+        inset 0.1em 0 0.16em #0005;
 }
-
-.tomb-dvd[data-material="polycarbonate"] .tomb-edge--right,
-.tomb-dvd[data-material="polycarbonate"] .tomb-edge--top,
-.tomb-dvd[data-material="polycarbonate"] .tomb-edge--bottom {
-    box-shadow: 0 0 1em color-mix(in srgb, var(--tomb-glow) 55%, transparent);
-}
-
 :is(.tomb-dvd, .dvd-flat)[data-material="frosted-crystal"] .tomb-lid-front {
-    --frame: 1em;
+    --frame: 0.55em;
     background:
-        linear-gradient(
-            160deg,
-            rgba(255, 255, 255, 0.6),
-            rgba(255, 255, 255, 0.14) 45%,
-            rgba(255, 255, 255, 0.38)
-        ),
-        var(--tomb-shell);
-    border-color: rgba(255, 255, 255, 0.6);
+        linear-gradient(160deg, #fff8, #fff2 45%, #fff5), var(--tomb-shell);
 }
-
 :is(.tomb-dvd, .dvd-flat)[data-material="frosted-crystal"] .tomb-insert::after {
     box-shadow:
-        inset 0 0 0 2px rgba(255, 255, 255, 0.42),
-        inset 0 0 1.4em rgba(255, 255, 255, 0.4),
-        inset 0.3em 0.3em 0.6em rgba(255, 255, 255, 0.2);
+        inset 0 0 0.64em #fffa,
+        inset 0.25em 0.25em 0.4em #fff3;
 }
-
-.tomb-dvd[data-material="frosted-crystal"] .tomb-tray-base,
-.tomb-dvd[data-material="frosted-crystal"] .tomb-lid-inside {
-    box-shadow: inset 0 0 1.5em rgba(255, 255, 255, 0.35);
+:is(.tomb-dvd, .dvd-flat)[data-material="frosted-crystal"] .tomb-sheen {
+    background: radial-gradient(
+        ellipse at var(--gx) var(--gy),
+        #fff4,
+        #fff1 65%
+    );
 }
-
-:is(.tomb-dvd, .dvd-flat)[data-material="amaray-matte"] .tomb-lid-front {
-    background:
-        repeating-radial-gradient(
-            circle at 30% 30%,
-            rgba(255, 255, 255, 0.03) 0 1px,
-            transparent 1px 3px
-        ),
-        var(--tomb-shell);
-    border-color: color-mix(in srgb, var(--tomb-border) 60%, #000);
-    box-shadow: 0 1.8em 4em rgba(0, 0, 0, 0.75);
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="amaray-matte"] .tomb-crease {
-    display: block;
-}
-
 :is(.tomb-dvd, .dvd-flat)[data-material="amaray-matte"] .tomb-sheen {
-    opacity: 0.65;
+    opacity: 0.46;
 }
-
 :is(.tomb-dvd, .dvd-flat)[data-material="steelbook-brushed"] .tomb-lid-front,
-.tomb-dvd[data-material="steelbook-brushed"] .tomb-lid-inside,
-.tomb-dvd[data-material="steelbook-brushed"] .tomb-tray-base,
-.tomb-dvd[data-material="steelbook-brushed"] .tomb-back {
-    border-radius: 1em;
+.tomb-dvd[data-material="steelbook-brushed"]
+    :is(.tomb-lid-inside, .tomb-tray-base, .tomb-back) {
+    border-radius: 0.82em;
 }
-
-:is(.tomb-dvd, .dvd-flat)[data-material="steelbook-brushed"] .tomb-lid-front {
-    --frame: 0.9em;
-    background:
-        repeating-linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0.07) 0 1px,
-            rgba(0, 0, 0, 0.06) 1px 2px,
-            transparent 2px 4px
-        ),
-        linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.4),
-            rgba(255, 255, 255, 0) 34%,
-            rgba(0, 0, 0, 0.22) 70%,
-            rgba(255, 255, 255, 0.22)
-        ),
-        var(--tomb-shell);
-}
-
 :is(.tomb-dvd, .dvd-flat)[data-material="steelbook-brushed"] .tomb-insert {
-    border-radius: 0.6em;
+    inset: 0.13em;
+    border-radius: 0.72em;
 }
-
 :is(.tomb-dvd, .dvd-flat)[data-material="steelbook-brushed"]
     .tomb-insert::after {
-    border-radius: 0.6em;
+    background: repeating-linear-gradient(
+        0deg,
+        #ffffff07 0 1px,
+        #00000006 1px 2px,
+        transparent 2px 4px
+    );
     box-shadow:
-        inset 0 1px 0 rgba(0, 0, 0, 0.6),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+        inset 0.34em 0.36em 0.4em #fff4,
+        inset -0.42em -0.32em 0.45em #0007;
 }
-
 :is(.tomb-dvd, .dvd-flat)[data-material="steelbook-brushed"] .tomb-sheen {
     background:
         linear-gradient(
-            100deg,
-            transparent 20%,
-            rgba(255, 255, 255, 0.32) 46%,
+            103deg,
+            transparent 14%,
+            #fff5 36%,
+            transparent 55%,
+            #0002 70%,
+            #fff2
+        )
+        var(--gx) 0 / 170% 100% no-repeat;
+}
+:is(.tomb-dvd, .dvd-flat)[data-material="steelbook-brushed"] .tomb-crease {
+    display: none;
+}
+:is(.tomb-dvd, .dvd-flat)[data-material="digipak-linen"] .tomb-lid-front,
+.tomb-dvd[data-material="digipak-linen"] :is(.tomb-lid-inside, .tomb-back) {
+    border-radius: 0.18em;
+}
+:is(.tomb-dvd, .dvd-flat)[data-material="digipak-linen"] .tomb-insert {
+    inset: 0.08em;
+    border-radius: inherit;
+}
+:is(.tomb-dvd, .dvd-flat)[data-material="digipak-linen"] .tomb-sheen {
+    background:
+        repeating-linear-gradient(0deg, #0000000a 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(90deg, #ffffff08 0 1px, transparent 1px 3px);
+}
+:is(.tomb-dvd, .dvd-flat)[data-material="digipak-linen"] .tomb-crease {
+    opacity: 0.55;
+}
+:is(.tomb-dvd, .dvd-flat)[data-material="smoked-acrylic"] .tomb-insert::after {
+    background: linear-gradient(140deg, #15102405, #0b0b182c);
+    box-shadow: inset 0 0 1.1em #02041980;
+}
+:is(.tomb-dvd, .dvd-flat)[data-material="obsidian-gloss"] .tomb-sheen {
+    background:
+        linear-gradient(
+            122deg,
+            #fff4,
+            transparent 22% 39%,
+            #fff3 46%,
+            #fff1 46.3%,
             transparent 60%
         )
-        var(--gx) 0 / 220% 100% no-repeat,
-        radial-gradient(
-            circle at var(--gx) var(--gy),
-            rgba(255, 255, 255, 0.2),
-            transparent 40%
-        );
+        var(--gx) 0 / 180% 100% no-repeat;
 }
-
-:is(.tomb-dvd, .dvd-flat)[data-material="digipak-linen"] .tomb-lid-front,
-.tomb-dvd[data-material="digipak-linen"] .tomb-lid-inside,
-.tomb-dvd[data-material="digipak-linen"] .tomb-back {
-    border-radius: 0.2em;
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="digipak-linen"] .tomb-lid-front {
-    background:
-        repeating-linear-gradient(
-            0deg,
-            rgba(0, 0, 0, 0.07) 0 1px,
-            transparent 1px 3px
-        ),
-        repeating-linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0.06) 0 1px,
-            transparent 1px 3px
-        ),
-        var(--tomb-shell);
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="digipak-linen"] .tomb-insert::after {
-    outline: 1px solid #c9a24a;
-    outline-offset: -0.35em;
-}
-
-.tomb-dvd[data-material="digipak-linen"] .tomb-lid-inside::after {
-    content: "";
-    position: absolute;
-    inset: 0.6em;
-    border: 1px solid #c9a24a;
-    pointer-events: none;
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="digipak-linen"] .tomb-sheen {
-    opacity: 0.28;
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="smoked-acrylic"] .tomb-lid-front {
-    background:
-        linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.38)),
-        var(--tomb-shell);
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="smoked-acrylic"] .tomb-insert::after {
-    background: rgba(10, 10, 16, 0.26);
-    box-shadow: inset 0 0 2em rgba(0, 0, 0, 0.5);
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="smoked-acrylic"] .tomb-sheen {
-    opacity: 1;
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="obsidian-gloss"] .tomb-lid-front {
-    --frame-bottom: 3.4em;
+:is(.tomb-dvd, .dvd-flat)[data-material="pearl-resin"] .tomb-sheen {
     background:
         linear-gradient(
-            165deg,
-            rgba(255, 255, 255, 0.2) 0%,
-            rgba(255, 255, 255, 0.02) 30%,
-            rgba(0, 0, 0, 0.2) 70%,
-            rgba(255, 255, 255, 0.08) 100%
-        ),
-        var(--tomb-shell);
-    border-color: #000;
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="obsidian-gloss"] .tomb-emboss {
-    display: flex;
-    position: absolute;
-    left: calc(var(--frame) + 0.8em);
-    right: var(--frame);
-    bottom: 0;
-    height: 3.4em;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--serif);
-    font-size: 1.3em;
-    letter-spacing: 0.42em;
-    color: rgba(255, 255, 255, 0.05);
-    text-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.14),
-        0 -1px 0 rgba(0, 0, 0, 0.9);
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="obsidian-gloss"] .tomb-sheen {
-    opacity: 1;
-    mix-blend-mode: plus-lighter;
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="pearl-resin"] .tomb-lid-front {
-    background:
-        linear-gradient(
-            135deg,
-            rgba(255, 255, 255, 0.4),
-            transparent 46%,
-            rgba(255, 255, 255, 0.25)
-        ),
-        conic-gradient(
-            from 210deg at 60% 40%,
-            rgba(255, 236, 250, 0.55),
-            rgba(220, 240, 255, 0.55),
-            rgba(255, 244, 222, 0.55),
-            rgba(236, 222, 255, 0.55),
-            rgba(255, 236, 250, 0.55)
-        ),
-        var(--tomb-shell);
-    border-color: rgba(255, 255, 255, 0.7);
-    box-shadow:
-        0 1.8em 4em rgba(0, 0, 0, 0.55),
-        0 0 2.4em
-        color-mix(in srgb, var(--tomb-glow) 55%, rgba(255, 255, 255, 0.4));
-}
-
-:is(.tomb-dvd, .dvd-flat)[data-material="pearl-resin"] .tomb-insert::after {
-    box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.7),
-        inset 0 0 1em rgba(255, 240, 255, 0.35);
+            118deg,
+            #ffdab833,
+            #f8cfff26 25%,
+            #b8eaff38 38%,
+            transparent 59%,
+            #fff5dd33
+        )
+        var(--gx) 0 / 175% 100% no-repeat;
 }
 
 /* ---- front accents --------------------------------------------------- */
@@ -1563,12 +1459,12 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 2.8em;
+    height: 2.2em;
     display: flex;
     align-items: center;
     gap: 0.8em;
     padding: 0 0.8em;
-    font-size: 0.82em;
+    font-size: 0.63em;
     font-weight: 700;
     letter-spacing: 0.18em;
     color: rgba(12, 12, 14, 0.85);
@@ -1615,10 +1511,10 @@
     justify-content: center;
     gap: 0.1em;
     transform: rotate(12deg);
-    color: #fff;
+    color: #20180e;
     text-align: center;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-    font-size: 0.86em;
+    font-weight: 650;
+    font-size: 0.65em;
     letter-spacing: 0.08em;
     background:
         radial-gradient(
@@ -1626,9 +1522,9 @@
             rgba(255, 255, 255, 0.55),
             transparent 52%
         ),
-        var(--tomb-accent);
+        color-mix(in srgb, var(--tomb-accent) 65%, #fff4db);
     box-shadow:
-        0 0.3em 0.7em rgba(0, 0, 0, 0.55),
+        0 0.16em 0.3em #0005,
         inset 0 0 0 0.25em rgba(255, 255, 255, 0.3);
     outline: 1px dashed rgba(255, 255, 255, 0.55);
     outline-offset: -0.55em;
@@ -1908,200 +1804,93 @@
     color: #6b5a3a;
 }
 
+/* Keep the title artwork clear. Edition marks sit at the edge of the print. */
 .tomb-acc--foil {
-    inset: 0.9em;
-    border: 1px solid var(--tomb-accent);
-    box-shadow:
-        0 0 0 1px rgba(0, 0, 0, 0.35),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.22),
-        0 0 0.8em color-mix(in srgb, var(--tomb-accent) 45%, transparent);
-}
-
-.tomb-acc__corner {
-    position: absolute;
-    width: 0.9em;
-    height: 0.9em;
-    background: var(--tomb-accent);
-    transform: rotate(45deg);
-    box-shadow: 0 0 0.4em
-        color-mix(in srgb, var(--tomb-accent) 70%, transparent);
-}
-
-.tomb-acc__corner--tl {
-    top: -0.5em;
-    left: -0.5em;
-}
-
-.tomb-acc__corner--tr {
-    top: -0.5em;
-    right: -0.5em;
-}
-
-.tomb-acc__corner--bl {
-    bottom: -0.5em;
-    left: -0.5em;
-}
-
-.tomb-acc__corner--br {
-    bottom: -0.5em;
-    right: -0.5em;
-}
-
-.tomb-acc__plate {
-    position: absolute;
-    left: 50%;
-    bottom: -0.9em;
-    transform: translateX(-50%);
-    max-width: 88%;
-    padding: 0.3em 1em;
-    font-family: var(--serif);
-    font-size: 1.15em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: #120f0a;
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--tomb-accent) 55%, #fff),
-        var(--tomb-accent)
-    );
-    border-radius: 2px;
-}
-
-.tomb-acc--steel {
-    top: 1em;
-    left: 10%;
-    right: 10%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.15em;
-    padding: 0.55em 0.8em;
-    border-radius: 3px;
-    background:
-        repeating-linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0.1) 0 1px,
-            rgba(0, 0, 0, 0.06) 1px 2px
-        ),
-        linear-gradient(180deg, #e6e7ea, #9fa2a8 48%, #d4d6da 52%, #8e9197);
-    box-shadow:
-        0 0.25em 0.6em rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    color: #4a4c52;
-    text-align: center;
-}
-
-.tomb-acc--steel span {
-    max-width: 100%;
-    font-family: var(--serif);
-    font-size: 1.35em;
-    line-height: 1.05;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.85),
-        0 -1px 0 rgba(0, 0, 0, 0.35);
-}
-
-.tomb-acc--steel small {
-    font-size: 0.7em;
-    letter-spacing: 0.2em;
-    color: color-mix(in srgb, var(--tomb-accent) 50%, #3a3c42);
-}
-
-.tomb-acc--monolith {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 30%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.4em;
-    padding-bottom: 1em;
-    background: linear-gradient(
-        180deg,
-        transparent,
-        rgba(5, 5, 7, 0.86) 42%,
-        rgba(2, 2, 3, 0.96)
-    );
-}
-
-.tomb-acc__blind {
-    font-family: var(--serif);
-    font-size: 2.1em;
-    letter-spacing: 0.32em;
-    color: rgba(255, 255, 255, 0.06);
-    text-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.14),
-        0 -1px 0 rgba(0, 0, 0, 0.9);
-}
-
-.tomb-acc--monolith small {
-    font-size: 0.72em;
-    letter-spacing: 0.3em;
+    inset: 0.42em;
+    border: 0.07em solid color-mix(in srgb, var(--tomb-accent) 72%, transparent);
+    border-radius: 0.25em;
     color: var(--tomb-accent);
 }
-
-.tomb-acc--holo {
-    top: 0;
-    bottom: 0;
-    right: 0.9em;
-    width: 2.2em;
+.tomb-acc--foil span {
+    position: absolute;
+    bottom: 0.1em;
+    right: 0.34em;
+    font-size: 1.5em;
+    text-shadow: 0 0.05em 0.1em #000a;
+}
+.tomb-acc--steel {
+    right: 0.95em;
+    bottom: 0.9em;
+    display: grid;
+    justify-items: center;
+    color: #eee;
+    text-shadow: 0 0.08em 0.12em #000b;
+}
+.tomb-acc--steel svg {
+    width: 1.7em;
+    margin-bottom: 0.15em;
+    filter: drop-shadow(0 1px 1px #0007);
+}
+.tomb-acc--steel small {
+    font: 600 0.52em / 1.5 var(--mono);
+    letter-spacing: 0.12em;
+}
+.tomb-acc--monolith {
+    inset: auto 0 0;
+    height: 15%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0.8em 1em;
+    background: linear-gradient(transparent, #050507db);
+}
+.tomb-acc__blind {
+    font: 700 0.82em / 1 var(--sans);
+    letter-spacing: 0.18em;
+    color: #fffd;
+}
+.tomb-acc--monolith small {
+    font-size: 0.59em;
+    letter-spacing: 0.08em;
+    color: #fffc;
+}
+.tomb-acc--holo,
+.tomb-acc--index {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(
-        180deg,
-        #ff9ad5,
-        #9ad8ff,
-        #c3ff9a,
-        #ffe59a,
-        #d59aff,
-        #9ad8ff,
-        #ff9ad5
-    );
-    background-size: 100% 300%;
-    background-position: 50% var(--gy);
-    opacity: 0.82;
-    mix-blend-mode: hard-light;
-    box-shadow:
-        inset 1px 0 0 rgba(255, 255, 255, 0.6),
-        inset -1px 0 0 rgba(255, 255, 255, 0.6);
-}
-
-.tomb-acc--holo span {
     writing-mode: vertical-rl;
-    font-size: 0.74em;
-    font-weight: 700;
-    letter-spacing: 0.3em;
-    color: rgba(20, 16, 30, 0.8);
     white-space: nowrap;
+    width: 1.95em;
+    padding-block: 0.2em;
+    padding-inline: 1em;
+    font: 700 0.58em var(--mono);
+    letter-spacing: 0.16em;
+    color: #15111e;
 }
-
+.tomb-acc--holo {
+    right: 0;
+    bottom: 1.8em;
+    background: linear-gradient(
+        150deg,
+        #f7e3ff,
+        #aaddff,
+        #fff6b8,
+        #eec7ff,
+        #96e2f5,
+        #fff7df
+    );
+    background-size: 100% 220%;
+    background-position: 50% var(--gy);
+    box-shadow:
+        0 0.15em 0.24em #0004,
+        inset 1px 0 #fff8;
+}
 .tomb-acc--index {
     top: 0;
-    bottom: 0;
-    left: 0;
-    width: 2.3em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--tomb-accent);
-    box-shadow: 0.15em 0 0.4em rgba(0, 0, 0, 0.4);
-}
-
-.tomb-acc--index span {
-    writing-mode: vertical-rl;
+    left: 1.5em;
     transform: rotate(180deg);
-    font-size: 0.76em;
-    font-weight: 700;
-    letter-spacing: 0.24em;
-    color: rgba(8, 8, 10, 0.86);
-    white-space: nowrap;
+    background: color-mix(in srgb, var(--tomb-accent) 72%, white);
 }
 
 /* ---- lid interiors ---------------------------------------------------- */
@@ -2124,8 +1913,8 @@
     border-radius: 0.3em;
     background: linear-gradient(
         90deg,
-        color-mix(in srgb, var(--tomb-shell) 60%, rgba(255, 255, 255, 0.4)),
-        color-mix(in srgb, var(--tomb-shell) 80%, rgba(0, 0, 0, 0.3))
+        color-mix(in srgb, var(--tomb-dominant) 60%, rgba(255, 255, 255, 0.4)),
+        color-mix(in srgb, var(--tomb-dominant) 80%, rgba(0, 0, 0, 0.3))
     );
     box-shadow:
         0.1em 0.1em 0.3em rgba(0, 0, 0, 0.45),
@@ -2983,13 +2772,10 @@
 
 /* ---- responsive ------------------------------------------------------- */
 
-/* Phones: the closed case as large as the column allows; open, the lid
-   and tray shrink together to fit the column. At --open-scale 0.72 the
-   open footprint (inside flap + tray, with the lid's perspective) is
-   about 1.3 × --w: ≈ 312px for the 240px case at 375px wide. */
+/* Keep the controls and film information in reach on shorter phones. */
 @media (max-width: 820px) {
     .tomb-dvd {
-        --w: clamp(230px, 64vw, 285px);
+        --w: clamp(166px, min(54vw, 30svh), 265px);
         --open-scale: 0.72;
         --open-shift: 29%;
         gap: 14px;
@@ -3022,14 +2808,6 @@
     .tomb-edit {
         width: 100%;
         max-width: 300px;
-    }
-}
-
-/* The smallest phones: the 230px floor of the case leaves less room. */
-@media (max-width: 360px) {
-    .tomb-dvd {
-        --open-scale: 0.64;
-        --open-shift: 26%;
     }
 }
 

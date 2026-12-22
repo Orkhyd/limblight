@@ -109,6 +109,31 @@ const parseStart = (time: string) => {
 const LINK = /https?:\/\/[^\s<>]+/g;
 const TRAILING = /[.,;:!?)\]'"»]+$/;
 
+// A ticket links to the full comment. Keep its rich-text markup intact
+// and reserve at most one image, even for a whole list of attachments.
+const TICKET_LINK =
+    /(?:https?:\/\/|\bwww\.|\b(?:[a-z0-9-]+\.)+[a-z]{2,}\/)[^\s<>]+/gi;
+
+export const ticketContent = (
+    comment: string,
+): { text: string; gif: string | null } => {
+    let gif: string | null = null;
+    const stripped = comment.replace(TICKET_LINK, (raw) => {
+        const link = raw.replace(TRAILING, "");
+        gif ??= parseGif(link);
+        return raw.slice(link.length);
+    });
+    if (stripped === comment) return { text: comment.trim(), gif };
+    const text = stripped
+        .replace(/<\s*>/g, "")
+        .replace(/\[([^\]]+)\]\(\s*\)/g, "$1")
+        .replace(/\(\s*\)|\[\s*\]/g, "")
+        .replace(/\s+([.,])/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim();
+    return { text: /^[.,;:!?…]+$/.test(text) ? "" : text, gif };
+};
+
 const withEmbeds = (text: string): Array<RichPart> => {
     const parts: Array<RichPart> = [];
     let at = 0;

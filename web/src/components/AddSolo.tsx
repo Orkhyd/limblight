@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { addSolo, type FilmCandidate, searchFilms } from "../api";
+import { programme } from "../programme";
 import { href } from "../router";
 import { CustomFilmForm } from "./CustomFilmForm";
 import { Panel } from "./FilmFixer";
@@ -18,10 +19,13 @@ export const AddSolo = ({ onChanged }: { onChanged: () => void }) => {
                 className="action"
                 onClick={() => setOpen(true)}
             >
-                + Ajouter un flim
+                {programme ? "+ Ajouter un film" : "+ Ajouter un flim"}
             </button>
             {open && (
-                <Panel title="Ajouter un flim" onClose={() => setOpen(false)}>
+                <Panel
+                    title={programme ? "Ajouter un film" : "Ajouter un flim"}
+                    onClose={() => setOpen(false)}
+                >
                     <AddSoloForm
                         onAdded={(id) => {
                             setOpen(false);

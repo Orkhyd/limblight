@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
 import { type ApiArchive, type ApiLiveChecks, liveChecks } from "../api";
 import { Columns, HBars, Heatmap } from "../components/charts";
 import { Avatar, SectionHead, Segmented } from "../components/ui";
 import { computeStats, inScope, SCOPES, type Scope } from "../derive";
 import { formatDate, genreFr, WEEKDAYS } from "../format";
+import "./Stats.css";
 import { href } from "../router";
 import { useStickyState } from "../sticky";
 
@@ -22,19 +23,17 @@ const Checks = ({ archive }: { archive: ApiArchive }) => {
             .catch(() => setChecks(null));
     }, []);
     if (!checks) return null;
-    const nameOf = (id: string) => archive.people[id]?.name ?? id;
+    const personOf = (id: string) =>
+        archive.people[id] ?? checks.profiles?.[id];
+    const nameOf = (id: string) => personOf(id)?.name ?? id;
     const duo = checks.pairs[0];
     const top = checks.people[0];
     return (
         <>
             <SectionHead
                 index="05"
-                title={
-                    <>
-                        Les <em>checks</em>
-                    </>
-                }
-                aside="Quand deux curseurs se croisent sur le site · depuis le début"
+                title="Checks"
+                aside="Croisements de curseurs depuis le début"
             />
             {checks.total === 0 && (
                 <p className="mono muted" style={{ marginTop: 32 }}>
@@ -45,7 +44,7 @@ const Checks = ({ archive }: { archive: ApiArchive }) => {
             {checks.total > 0 && (
                 <div className="figures">
                     <div className="figure">
-                        <div className="mono muted">Checks en tout</div>
+                        <div className="mono muted">Total des checks</div>
                         <div className="figure__value figure__value--hero">
                             {checks.total.toLocaleString("fr-FR")}
                         </div>
@@ -58,12 +57,12 @@ const Checks = ({ archive }: { archive: ApiArchive }) => {
                     </div>
                     {duo && (
                         <div className="figure">
-                            <div className="mono muted">Le duo</div>
+                            <div className="mono muted">Duo le plus actif</div>
                             <div className="figure__value">{duo.count}</div>
                             <div className="figure__who mono">
                                 <span className="figure__avatars">
-                                    <Avatar person={archive.people[duo.a]} />
-                                    <Avatar person={archive.people[duo.b]} />
+                                    <Avatar person={personOf(duo.a)} />
+                                    <Avatar person={personOf(duo.b)} />
                                 </span>
                                 {nameOf(duo.a)} & {nameOf(duo.b)}
                             </div>
@@ -74,7 +73,7 @@ const Checks = ({ archive }: { archive: ApiArchive }) => {
                             <div className="mono muted">Le plus checké</div>
                             <div className="figure__value">{top.count}</div>
                             <div className="figure__who mono">
-                                <Avatar person={archive.people[top.id]} />
+                                <Avatar person={personOf(top.id)} />
                                 {nameOf(top.id)}
                             </div>
                         </div>
@@ -92,7 +91,7 @@ const Checks = ({ archive }: { archive: ApiArchive }) => {
                             data={checks.people.map((p) => ({
                                 label: nameOf(p.id),
                                 value: p.count,
-                                icon: <Avatar person={archive.people[p.id]} />,
+                                icon: <Avatar person={personOf(p.id)} />,
                                 tip: (
                                     <>
                                         <strong>{nameOf(p.id)}</strong>
@@ -124,38 +123,30 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
         [sessions],
     );
 
-    const favoriteDay = stats.weekday.indexOf(Math.max(...stats.weekday));
+    const [expanded, setExpanded] = useState(false);
+    const [calendarToggled, setCalendarToggled] = useState(false);
+    const calendarMoreId = useId();
+    const latestYear = stats.last?.getFullYear();
 
     return (
-        <main className="page">
-            <section className="hero">
-                <h1 className="hero__word">
-                    Chiffres
-                    <span className="hero__count">
-                        [{stats.first ? stats.first.getFullYear() : "—"}–
-                        {stats.last ? stats.last.getFullYear() : "—"}]
-                    </span>
-                </h1>
-                <div
-                    className="controls mono"
-                    style={{
-                        position: "static",
-                        marginTop: 32,
-                        background: "none",
-                        backdropFilter: "none",
-                    }}
-                >
+        <main className="page stats-page">
+            <section className="stats-summary">
+                <div className="stats-heading">
+                    <div>
+                        <h1>Statistiques</h1>
+                        {stats.first && stats.last && (
+                            <p>
+                                {formatDate(stats.first)} –{" "}
+                                {formatDate(stats.last)}
+                            </p>
+                        )}
+                    </div>
                     <Segmented
                         label="Séances"
                         options={SCOPES}
                         value={scope}
                         onChange={setScope}
                     />
-                    {stats.first && stats.last && (
-                        <span className="muted">
-                            {formatDate(stats.first)} → {formatDate(stats.last)}
-                        </span>
-                    )}
                 </div>
 
                 <div className="figures">
@@ -166,29 +157,19 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
                         </div>
                     </div>
                     <div className="figure">
-                        <div className="mono muted">Heures de flim</div>
+                        <div className="mono muted">Heures de cinéma</div>
                         <div className="figure__value">
                             {stats.hours.toLocaleString("fr-FR")}
                         </div>
                     </div>
                     <div className="figure">
-                        <div className="mono muted">Flims différents</div>
+                        <div className="mono muted">Films différents</div>
                         <div className="figure__value">{stats.films}</div>
                     </div>
                     <div className="figure">
                         <div className="mono muted">Plus longue série</div>
                         <div className="figure__value">
-                            {stats.streak}
-                            <span
-                                className="mono muted"
-                                style={{
-                                    fontSize: 13,
-                                    letterSpacing: 0,
-                                    marginLeft: 8,
-                                }}
-                            >
-                                sem.
-                            </span>
+                            {stats.streak} <small>sem.</small>
                         </div>
                     </div>
                 </div>
@@ -196,19 +177,50 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
 
             <SectionHead
                 index="01"
-                title={
-                    <>
-                        Le <em>rythme</em>
-                    </>
-                }
-                aside="Une case = un jour"
+                title="Rythme des séances"
+                aside="Une case par jour"
             />
-            <Heatmap dates={dates} />
+            {dates.length ? (
+                <Heatmap
+                    dates={dates}
+                    expanded={expanded}
+                    moreId={calendarMoreId}
+                />
+            ) : (
+                <p className="muted">Aucune séance pour cette sélection.</p>
+            )}
+            {stats.years.length > 1 && (
+                <button
+                    type="button"
+                    className="calendar-toggle"
+                    aria-expanded={expanded}
+                    aria-controls={calendarMoreId}
+                    data-toggled={calendarToggled || undefined}
+                    onClick={() => {
+                        setCalendarToggled(true);
+                        setExpanded((v) => !v);
+                    }}
+                >
+                    <span
+                        key={expanded ? "collapse" : "expand"}
+                        className="calendar-toggle__label"
+                    >
+                        {expanded
+                            ? `Afficher uniquement ${latestYear}`
+                            : `Afficher les ${stats.years.length} années`}
+                    </span>
+                    <span className="calendar-toggle__arrow" aria-hidden="true">
+                        ↓
+                    </span>
+                </button>
+            )}
 
             <div className="chart-grid">
                 <div>
                     <h3 className="chart__title">Séances par année</h3>
-                    <p className="chart__sub mono muted">Volume annuel</p>
+                    <p className="chart__sub mono muted">
+                        Nombre de séances par an
+                    </p>
                     <Columns
                         data={stats.years.map(([y, n]) => ({
                             label: String(y),
@@ -220,8 +232,7 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
                 <div>
                     <h3 className="chart__title">Jour de la semaine</h3>
                     <p className="chart__sub mono muted">
-                        Le {WEEKDAYS[favoriteDay]?.toLowerCase()}. est le soir
-                        de cinéma
+                        Nombre de séances par jour
                     </p>
                     <Columns
                         data={stats.weekday.map((n, i) => ({
@@ -235,18 +246,14 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
 
             <SectionHead
                 index="02"
-                title={
-                    <>
-                        Les <em>flims</em>
-                    </>
-                }
+                title="Films"
                 aside={`${stats.films} titres`}
             />
             <div className="chart-grid">
                 <div>
                     <h3 className="chart__title">Décennie de sortie</h3>
                     <p className="chart__sub mono muted">
-                        Année de sortie des flims vus
+                        Séances par décennie de sortie
                     </p>
                     <Columns
                         data={stats.decades.map(([d, n]) => ({
@@ -259,14 +266,14 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
                 <div>
                     <h3 className="chart__title">Genres</h3>
                     <p className="chart__sub mono muted">
-                        Un flim compte dans chacun de ses genres
+                        Un film peut appartenir à plusieurs genres
                     </p>
                     <HBars
                         data={stats.genres.map(([g, n]) => ({
                             label: genreFr(g),
                             value: n,
                         }))}
-                        head={["Genre", "Séances"]}
+                        head={["Genre", "Films"]}
                     />
                 </div>
                 {stats.directors.length > 0 && (
@@ -275,14 +282,14 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
                             Réalisateurs récurrents
                         </h3>
                         <p className="chart__sub mono muted">
-                            Vus au moins deux fois
+                            Au moins deux films différents
                         </p>
                         <ol className="ranked">
                             {stats.directors.map(([name, n]) => (
                                 <li key={name}>
                                     <span className="ranked__name">{name}</span>
                                     <span className="mono muted">
-                                        {n} flims
+                                        {n} films
                                     </span>
                                 </li>
                             ))}
@@ -292,7 +299,7 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
                 <div>
                     <h3 className="chart__title">Les mieux notés</h3>
                     <p className="chart__sub mono muted">
-                        Moyenne des notes du serveur
+                        Note moyenne sur 10 et nombre de votes
                     </p>
                     {stats.topRated.length === 0 ? (
                         <p
@@ -308,6 +315,7 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
                     ) : (
                         <ol className="ranked">
                             {stats.topRated.map(([id, r]) => {
+                                const film = archive.films[String(id)];
                                 const session = archive.sessions.find(
                                     (s) => s.tmdbId === id,
                                 );
@@ -321,11 +329,25 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
                                                     : undefined
                                             }
                                         >
-                                            {archive.films[String(id)]?.title}
+                                            {film?.posterUrl && (
+                                                <img
+                                                    loading="lazy"
+                                                    alt=""
+                                                    src={film.posterUrl.replace(
+                                                        "/w500/",
+                                                        "/w92/",
+                                                    )}
+                                                />
+                                            )}
+                                            <span>
+                                                {film?.title ?? session?.title}
+                                            </span>
                                         </a>
                                         <span className="mono">
                                             <span className="accent">
-                                                {r.average.toFixed(1)}
+                                                {r.average
+                                                    .toFixed(1)
+                                                    .replace(".", ",")}
                                             </span>
                                             <span className="muted">
                                                 {" "}
@@ -342,11 +364,7 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
 
             <SectionHead
                 index="03"
-                title={
-                    <>
-                        Le <em>monde</em>
-                    </>
-                }
+                title="Origines des films"
                 aside="Par pays d'origine"
             />
             <Suspense fallback={<div className="loader" />}>
@@ -355,11 +373,7 @@ export const Stats = ({ archive }: { archive: ApiArchive }) => {
 
             <SectionHead
                 index="04"
-                title={
-                    <>
-                        La <em>troupe</em>
-                    </>
-                }
+                title="Participation"
                 aside={`${stats.people} personnes`}
             />
             <div className="chart-grid">

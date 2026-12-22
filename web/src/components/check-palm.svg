@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 92" fill="#fff" stroke="#212122" stroke-width="4.25">
+    <title>Paume de la main</title>
+    <defs>
+        <path id="hand" d="M10 58V30a6 6 0 0 1 12 0V18a6 6 0 0 1 12 0V13a6 6 0 0 1 12 0V19a6 6 0 0 1 12 0V45L64 39a7 7 0 0 1 10 10L47 76C33 90 10 80 10 58Z"/>
+    </defs>
+    <use href="#hand" stroke="#fff" stroke-width="11" stroke-linejoin="round"/>
+    <use href="#hand"/>
+    <path d="M22 30V41M34 18V41M46 19V41"/>
+    <path d="M51 51Q36 51 35 67" fill="none"/>
+</svg>

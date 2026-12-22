@@ -38,6 +38,7 @@ import {
     SNOW_FRAME1_SCALE,
     SNOW_OPACITY,
 } from "./eventSnow";
+import { pickHotteIndex, shuffleBeats } from "./hottePick";
 import { hotteSeenByTmdb, seenDay } from "./hotteSeen";
 import "./Event.css";
 
@@ -422,6 +423,10 @@ const WHY_PLACEHOLDER = "Ta justification probablement bullshit...";
 const WHY_SUBMIT = "Mettre dans la hotte";
 const WHY_CANCEL = "Annuler";
 const REMOVE_LABEL = "Retirer de la hotte";
+// The random pick's button (added 2026-12-05, not yet validated by the
+// group -- swap freely).
+const PICK_LABEL = "Au hasard";
+const PICK_ARIA = "Tirer un flim au hasard dans la hotte";
 
 // ---- The ride, or the flat list ----------------------------------------
 // The sack can be visited two ways. The ride (the default) is the
@@ -513,6 +518,28 @@ const AddIcon = () => (
     </svg>
 );
 
+const DiceIcon = () => (
+    <svg
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+    >
+        <rect x="2.5" y="2.5" width="11" height="11" rx="2.2" />
+        <circle cx="5.6" cy="5.6" r="0.9" fill="currentColor" stroke="none" />
+        <circle cx="8" cy="8" r="0.9" fill="currentColor" stroke="none" />
+        <circle cx="10.4" cy="10.4" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+);
+
+// The random pick's pause on the drawn case before it opens (ms).
+const PICK_HOLD_MS = 420;
+
 // ---- The hero's card ----------------------------------------------------
 // One card for both views: the ride lays it over the sticky stage and
 // fades it out with the camera, the flat list sets it in its own hero
@@ -530,10 +557,16 @@ const HotteHeroCopy = ({
             <span className="hotte-hero__dot" aria-hidden />
             Événement · Édition 2026
         </div>
-        <h1 className="hotte-hero__title">
-            La Hotte de la Sorcière Verte
-            <span className="hotte-hero__year">2026</span>
-        </h1>
+        <div className="hotte-hero__head">
+            <h1 className="hotte-hero__title">
+                La Hotte de la
+                <br />
+                Sorcière Verte
+            </h1>
+            <span className="hotte-hero__edition" aria-hidden="true">
+                26
+            </span>
+        </div>
         <p className="hotte-hero__sub">{HERO_SUB}</p>
         {/* Who drew the witch. In the ride this card inherits
             .hotte-hero's pointer-events -- `none` in the stylesheet,
@@ -1507,6 +1540,7 @@ export const EventPage = ({
     archive,
     admin = false,
     viewerId = null,
+    onChanged,
 }: {
     archive: ApiArchive;
     // Which stand-in fills the hotte is a dressing decision, not a
@@ -1516,6 +1550,7 @@ export const EventPage = ({
     // Signed in: may drop a flim in the sack, and take back out the ones
     // they put there (an admin, any of them).
     viewerId?: string | null;
+    onChanged?: () => void;
 }) => {
     const hotteApi = useEventHotte();
     const runwayRef = useRef<HTMLDivElement>(null);
@@ -1531,6 +1566,32 @@ export const EventPage = ({
     const [loadedCount, setLoadedCount] = useState(0);
     const [phase, setPhase] = useState<Phase>(() => phaseAt(0));
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+    // The random pick (`pickRandom` below): the shuffle lights one case
+    // after another straight in the DOM (`data-picking`), so its dozen
+    // beats re-render nothing; only its start and end touch React.
+    const [picking, setPicking] = useState(false);
+    const pickTimerRef = useRef<number | null>(null);
+    const litRef = useRef<Element | null>(null);
+    const lastPickRef = useRef<string | null>(null);
+    const lightCase = useCallback((key: string | null) => {
+        litRef.current?.removeAttribute("data-picking");
+        const el =
+            key === null
+                ? null
+                : document.querySelector(
+                      `[data-film-key="${CSS.escape(key)}"]`,
+                  );
+        el?.setAttribute("data-picking", "true");
+        litRef.current = el;
+    }, []);
+    const stopShuffle = useCallback(() => {
+        if (pickTimerRef.current !== null)
+            window.clearTimeout(pickTimerRef.current);
+        pickTimerRef.current = null;
+        lightCase(null);
+        setPicking(false);
+    }, [lightCase]);
+    useEffect(() => stopShuffle, [stopShuffle]);
     const [reducedMotion, setReducedMotion] = useState(
         () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
     );
@@ -1700,13 +1761,14 @@ export const EventPage = ({
     useEffect(() => {
         if (appliedModeRef.current === mode) return;
         appliedModeRef.current = mode;
+        stopShuffle();
         setSelectedIndex(null);
         setMobileStage("idle");
         targetProgressRef.current = 0;
         displayProgressRef.current = 0;
         lastProgressRef.current = 0;
         window.scrollTo(0, 0);
-    }, [mode]);
+    }, [mode, stopShuffle]);
 
     useEffect(() => {
         const mq = window.matchMedia(REDUCED_MOTION_QUERY);
@@ -2479,6 +2541,57 @@ export const EventPage = ({
         return out as ReadonlyMap<string, SeenSheetData>;
     }, [films, seenByTmdb, archive.people]);
 
+    // The random pick: an unseen flim first (pickHotteIndex), drawn after a
+    // short shuffle across the cases that slows down onto it, then opened
+    // like any case. Read through a ref at the end so a flim dropped in or
+    // taken out mid-shuffle can't open the wrong case.
+    const filmsRef = useRef(films);
+    filmsRef.current = films;
+    const pickRandom = () => {
+        if (picking) return;
+        const keys = films.map((f) => f.key);
+        const pick = pickHotteIndex(
+            keys,
+            new Set(seenSheets.keys()),
+            lastPickRef.current,
+        );
+        if (pick === null) return;
+        const pickKey = keys[pick] as string;
+        lastPickRef.current = pickKey;
+        const open = () => {
+            const i = filmsRef.current.findIndex((f) => f.key === pickKey);
+            if (i >= 0) setSelectedIndex(i);
+        };
+        if (reducedMotion) {
+            open();
+            return;
+        }
+        const beats = shuffleBeats(
+            keys.length,
+            pick,
+            clamp(keys.length * 2, 6, 14),
+        );
+        setPicking(true);
+        let s = 0;
+        const step = () => {
+            const beat = beats[s];
+            if (beat === undefined) {
+                pickTimerRef.current = null;
+                lightCase(null);
+                setPicking(false);
+                open();
+                return;
+            }
+            lightCase(keys[beat.index] ?? null);
+            s += 1;
+            pickTimerRef.current = window.setTimeout(
+                step,
+                s === beats.length ? beat.ms + PICK_HOLD_MS : beat.ms,
+            );
+        };
+        step();
+    };
+
     // What is really in the sack, so the picker can refuse a second copy.
     // Not `films`: the saga stand-in is not in the sack, and any of its
     // flims may still be dropped in.
@@ -2509,23 +2622,28 @@ export const EventPage = ({
                 DROP_SAFETY_MS,
             );
             dropTimers.current = [...dropTimers.current, timer];
+            onChanged?.();
         },
-        [landed],
+        [landed, onChanged],
     );
 
-    const handleRemove = useCallback((tmdbId: number) => {
-        setSelectedIndex(null);
-        removeHotteFilm(tmdbId)
-            .then(() => {
-                setAddedFilms((prev) =>
-                    prev.filter((f) => f.tmdbId !== tmdbId),
-                );
-                setRemovedIds((prev) => new Set(prev).add(tmdbId));
-            })
-            .catch(() => {
-                // It stays in the sack; nothing was taken out.
-            });
-    }, []);
+    const handleRemove = useCallback(
+        (tmdbId: number) => {
+            setSelectedIndex(null);
+            removeHotteFilm(tmdbId)
+                .then(() => {
+                    setAddedFilms((prev) =>
+                        prev.filter((f) => f.tmdbId !== tmdbId),
+                    );
+                    setRemovedIds((prev) => new Set(prev).add(tmdbId));
+                    onChanged?.();
+                })
+                .catch(() => {
+                    // It stays in the sack; nothing was taken out.
+                });
+        },
+        [onChanged],
+    );
 
     const canRemove = useCallback(
         (film: ApiEventFilm) =>
@@ -2665,6 +2783,11 @@ export const EventPage = ({
         [films, tombMap, stepBox],
     );
 
+    useEffect(() => {
+        if (selectedIndex !== null && pickTimerRef.current !== null)
+            stopShuffle();
+    }, [selectedIndex, stopShuffle]);
+
     const selectedFilm =
         selectedIndex === null ? undefined : films[selectedIndex];
     const boxControls = useMemo<BoxControls>(() => {
@@ -2745,14 +2868,29 @@ export const EventPage = ({
         </div>
     );
 
+    const canPick = films.length > 1;
     const insideControls =
-        viewerId !== null || (admin && !usingHotte) ? (
+        viewerId !== null || (admin && !usingHotte) || canPick ? (
             <div className="hotte-inside__controls">
                 {viewerId !== null && (
                     <HotteFilmAdder
                         existingTmdbIds={existingTmdbIds}
                         onAdded={handleAdded}
                     />
+                )}
+                {canPick && (
+                    <button
+                        type="button"
+                        className="hotte-pick mono"
+                        aria-label={PICK_ARIA}
+                        title={PICK_ARIA}
+                        aria-disabled={picking}
+                        data-picking={picking}
+                        onClick={pickRandom}
+                    >
+                        <DiceIcon />
+                        <span>{PICK_LABEL}</span>
+                    </button>
                 )}
                 {admin && !usingHotte && (
                     <label className="hotte-source-pill mono">
@@ -2845,6 +2983,7 @@ export const EventPage = ({
                                             }}
                                             onClick={() => setSelectedIndex(i)}
                                             aria-label={`Sortir le DVD ${film.title}${film.year ? ` (${film.year})` : ""}`}
+                                            data-film-key={film.key}
                                             data-seen={seenSheets.has(film.key)}
                                         >
                                             <span className="hotte-2d-card__poster">
@@ -3075,6 +3214,7 @@ export const EventPage = ({
                                                 data-accent={
                                                     match?.design.frontAccent
                                                 }
+                                                data-film-key={film.key}
                                                 data-seen={seenSheets.has(
                                                     film.key,
                                                 )}

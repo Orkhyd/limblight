@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PLEX_HUB_PATH } from "../../src/web/plexAuth";
-import {
-    type ApiArchive,
-    type ApiMe,
-    pullLetterboxd,
-    useArchive,
-    useMe,
-} from "./api";
+import { type ApiArchive, pullLetterboxd, useArchive, useMe } from "./api";
 import { ArchiveContext } from "./archiveContext";
 import { LiveLayer } from "./components/LiveLayer";
 import { type LivePing, PingButton, PingToasts } from "./components/Ping";
@@ -24,7 +18,6 @@ import { Login } from "./pages/Login";
 import { ProfilePage } from "./pages/Profile";
 import { RequestsPage } from "./pages/Requests";
 import { Sagas } from "./pages/Sagas";
-import { SallePage } from "./pages/Salle";
 import { SessionDetail } from "./pages/SessionDetail";
 import { Sessions } from "./pages/Sessions";
 import { Settings } from "./pages/Settings";
@@ -33,6 +26,7 @@ import { ShowsPage } from "./pages/Shows";
 import { Stats } from "./pages/Stats";
 import { Tags } from "./pages/Tags";
 import { TracksPage } from "./pages/Tracks";
+import { alternateEditionHref, programme } from "./programme";
 import { isUpdating, subscribeUpdating } from "./resilient";
 import { type Route, useRoute } from "./router";
 
@@ -45,7 +39,6 @@ const ArchivePage = ({
     onChanged,
     onInboxRead,
     refreshing,
-    tools,
 }: {
     archive: ApiArchive;
     route: Route;
@@ -55,7 +48,6 @@ const ArchivePage = ({
     onChanged: () => void;
     onInboxRead: () => void;
     refreshing: boolean;
-    tools: ApiMe["tools"];
 }) => {
     switch (route.page) {
         case "session":
@@ -80,8 +72,6 @@ const ArchivePage = ({
             );
         case "stats":
             return <Stats archive={archive} />;
-        case "salle":
-            return <SallePage archive={archive} tools={tools} />;
         case "diary":
             return <Diary onChanged={onChanged} />;
         case "settings":
@@ -110,6 +100,7 @@ const ArchivePage = ({
                     archive={archive}
                     admin={admin}
                     viewerId={viewerId}
+                    onChanged={onChanged}
                 />
             );
         default:
@@ -167,14 +158,12 @@ const Archive = ({
     admin,
     dev,
     onInboxChanged,
-    tools,
 }: {
     route: Route;
     viewerId: string | null;
     admin: boolean;
     dev: boolean;
     onInboxChanged: () => void;
-    tools: ApiMe["tools"];
 }) => {
     // Bumped after an edit (e.g. "Passer en Ensemble") to refetch.
     const [version, setVersion] = useState(0);
@@ -202,7 +191,6 @@ const Archive = ({
                     }}
                     onInboxRead={onInboxChanged}
                     refreshing={archive.refreshing === true}
-                    tools={tools}
                     key={
                         route.page === "session"
                             ? route.id
@@ -217,6 +205,11 @@ const Archive = ({
                 style={{ padding: "18px var(--gutter)" }}
             >
                 <span>Limblight — archive des séances</span>
+                {location.pathname === "/" && (
+                    <a href={alternateEditionHref()}>
+                        {programme ? "Vue classique" : "Vue Programme"}
+                    </a>
+                )}
                 <span>
                     Mis à jour le {formatDate(archive.data.generatedAt)}
                 </span>
@@ -226,26 +219,6 @@ const Archive = ({
                 >
                     Plex →
                 </a>
-                {tools && (
-                    <>
-                        <a
-                            href={tools.limbRum}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Les salles de projection"
-                        >
-                            limb-rum ↗
-                        </a>
-                        <a
-                            href={tools.cLimb}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="L'éditeur de clips"
-                        >
-                            c-limb ↗
-                        </a>
-                    </>
-                )}
             </footer>
         </>
     );
@@ -328,7 +301,6 @@ export const App = () => {
                             inbox.recheck();
                         }}
                     />
-                    <PingButton meId={me.data.user.id} route={route} />
                     <PingToasts
                         pings={pings}
                         onDismiss={(id) =>
@@ -341,6 +313,11 @@ export const App = () => {
             <Nav
                 route={route}
                 user={me.data.user}
+                ping={
+                    me.data.user && (
+                        <PingButton meId={me.data.user.id} route={route} />
+                    )
+                }
                 unread={inbox.unread}
                 dev={dev}
             />
@@ -376,7 +353,6 @@ export const App = () => {
                     admin={me.data.admin === true}
                     dev={dev}
                     onInboxChanged={inbox.recheck}
-                    tools={me.data.tools}
                 />
             )}
         </TooltipProvider>

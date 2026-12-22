@@ -1,0 +1,126 @@
+.check-stage,
+.check-impact {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+.check-glove {
+    position: absolute;
+    left: -21px;
+    top: -23px;
+    width: 42px;
+    height: 46px;
+    background: center / contain no-repeat;
+    filter: drop-shadow(0 1px 2px #0005);
+    opacity: 0;
+    transition: opacity 110ms ease-out;
+}
+.check-stage[data-following] .check-glove {
+    transition:
+        transform 95ms ease-out,
+        opacity 110ms ease-out;
+}
+.check-back {
+    background-image: url("./check-back.svg");
+}
+.check-palm {
+    background-image: url("./check-palm.svg");
+    z-index: 1;
+}
+.check-impact {
+    z-index: 3;
+}
+.check-impact strong {
+    display: none;
+}
+.check-impact i {
+    position: absolute;
+    opacity: 0;
+}
+.check-tick {
+    left: -2px;
+    bottom: 0;
+    height: 18px;
+    width: 4px;
+    border-radius: 4px;
+    background: #171719;
+    box-shadow: 0 0 0 1px #fff9;
+    transform-origin: 50% 100%;
+    animation: check-tick 250ms 255ms ease-out both;
+}
+.check-star {
+    width: 13px;
+    height: 13px;
+    top: -6px;
+    left: -6px;
+    background: #ffcb46;
+    clip-path: polygon(
+        50% 0,
+        65% 32%,
+        100% 38%,
+        74% 63%,
+        80% 100%,
+        50% 83%,
+        19% 100%,
+        25% 63%,
+        0 38%,
+        35% 32%
+    );
+    animation: check-spark 520ms 275ms cubic-bezier(0.18, 0.65, 0.38, 1) both;
+}
+.check-star:nth-child(even) {
+    --travel: 83px;
+    animation-duration: 610ms;
+}
+@keyframes check-tick {
+    from {
+        opacity: 0;
+        transform: translateY(-21px) scale(0.25);
+    }
+    23% {
+        opacity: 1;
+        transform: translateY(-30px);
+    }
+    65% {
+        opacity: 1;
+        transform: translateY(-48px) scaleY(0.55);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-55px) scale(0.25);
+    }
+}
+@keyframes check-spark {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.2);
+    }
+    25% {
+        opacity: 1;
+        transform: translateY(-47px) rotate(24deg);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(calc(-1 * var(--travel, 67px))) rotate(90deg)
+            scale(0.35);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .check-glove,
+    .check-impact i {
+        display: none;
+    }
+    .check-impact strong {
+        display: block;
+        position: absolute;
+        translate: -50% -50%;
+        white-space: nowrap;
+        background: var(--accent);
+        color: var(--accent-ink);
+        padding: 4px 10px;
+        border-radius: 12px;
+    }
+}

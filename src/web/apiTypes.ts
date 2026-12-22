@@ -429,6 +429,8 @@ export interface ApiLiveChecks {
         readonly b: string;
         readonly count: number;
     }>;
+    // Resolved names/avatars for participants not in archive.people (Plex guests).
+    readonly profiles?: Readonly<Record<string, ApiPerson>>;
 }
 
 // A TMDB person: GET /api/tmdb/people?q=, and a profile's altar.
@@ -714,68 +716,6 @@ export interface ApiMe {
     // Holds the Discord admin role: the site's admin tools (attaching an
     // old duel to its séance).
     readonly admin?: boolean;
-    // The household's own tools, for admins only (both are behind
-    // Pangolin, a friend would only get its login page): limb-rum's host
-    // page, where rooms are started, and c-limb's clip editor.
-    readonly tools?: {
-        readonly limbRum: string;
-        readonly cLimb: string;
-    };
-}
-
-// GET /api/salle (docs/features/c-limb.md): limb-rum's watch rooms.
-export interface ApiOpenRoom {
-    readonly id: string;
-    readonly title: string;
-    readonly year: number | null;
-    // effectbot's film, when the title matched one (poster, link)
-    readonly tmdbId: number | null;
-    readonly posterUrl: string | null;
-    // seconds
-    readonly durationSeconds: number;
-    readonly positionSeconds: number;
-    readonly playing: boolean;
-    readonly startedAt: string;
-    readonly viewers: ReadonlyArray<{
-        readonly person: ApiPerson;
-        readonly status: "ready" | "catching-up" | "stalled" | "lobby";
-    }>;
-    // effectbot's ticket door: /room/<id>
-    readonly joinUrl: string;
-}
-
-export interface ApiRoomNight {
-    readonly roomId: string;
-    // the séance it was recorded under (ApiSession.id); null when it
-    // couldn't be (no film match), or the viewer can't see it (a solo)
-    readonly sessionId: string | null;
-    readonly title: string;
-    readonly year: number | null;
-    readonly tmdbId: number | null;
-    readonly startedAt: string;
-    readonly endedAt: string;
-    readonly viewerIds: ReadonlyArray<string>;
-}
-
-export interface ApiSalle {
-    // false: INTERNAL_API_TOKEN isn't set, rooms aren't connected
-    readonly enabled: boolean;
-    // limb-rum didn't answer (open is then empty, not "nobody")
-    readonly unreachable: boolean;
-    readonly open: ReadonlyArray<ApiOpenRoom>;
-    // most recent first
-    readonly recent: ReadonlyArray<ApiRoomNight>;
-}
-
-// GET /api/sessions/moments?id=<session id>: the marks made in the
-// room(s) of a séance, in film order.
-export interface ApiMoment {
-    readonly id: number;
-    readonly positionSeconds: number;
-    readonly person: ApiPerson;
-    readonly createdAt: string;
-    // c-limb's editor at this frame -- admins only (it's behind Pangolin)
-    readonly editUrl: string | null;
 }
 
 // POST /api/import/preview: what importing a member's Letterboxd diary

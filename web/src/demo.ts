@@ -359,6 +359,7 @@ const setHotteFilmBox = async (body: string) => {
 const FILELESS = new Set([
     "/api/shows/names",
     "/api/films/detail",
+    "/api/films/collection",
     "/api/tmdb/search",
     "/api/tmdb/people",
     "/api/tmdb/posters",

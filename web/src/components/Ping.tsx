@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { LiveOut } from "../../../src/web/live";
 import { PING_NOTE_MAX } from "../../../src/web/pings";
 import { type ApiPerson, sendPing, useMembers } from "../api";
+import { programme } from "../programme";
 import type { Route } from "../router";
 import { Avatar } from "./ui";
 
@@ -179,26 +180,47 @@ export const PingButton = ({ meId, route }: { meId: string; route: Route }) => {
     // A new page closes it: the ping is about the page it was opened on.
     // biome-ignore lint/correctness/useExhaustiveDependencies: route is the trigger
     useEffect(() => setOpen(false), [route]);
-    return createPortal(
-        <>
-            <button
-                type="button"
-                className="ping-fab mono"
-                aria-expanded={open}
-                title="Pinger quelqu'un sur cette page"
-                onClick={() => setOpen((o) => !o)}
-            >
-                📣<span className="ping-fab__word">Ping</span>
-            </button>
-            {open && (
-                <PingSheet
-                    meId={meId}
-                    route={route}
-                    onClose={() => setOpen(false)}
-                />
+    const trigger = (
+        <button
+            type="button"
+            className="ping-fab mono"
+            aria-label="Pinger quelqu’un"
+            aria-expanded={open}
+            title="Pinger quelqu'un sur cette page"
+            onClick={() => setOpen((o) => !o)}
+        >
+            {programme ? (
+                <svg
+                    aria-hidden="true"
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                >
+                    <path d="M3 9h5l12-5v15L8 14H3zM8 9v5l2 7H6l-2-7" />
+                </svg>
+            ) : (
+                "📣"
             )}
-        </>,
-        document.body,
+            <span className="ping-fab__word">Ping</span>
+        </button>
+    );
+    return (
+        <>
+            {programme ? trigger : createPortal(trigger, document.body)}
+            {open &&
+                createPortal(
+                    <PingSheet
+                        meId={meId}
+                        route={route}
+                        onClose={() => setOpen(false)}
+                    />,
+                    document.body,
+                )}
+        </>
     );
 };
 

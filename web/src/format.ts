@@ -66,12 +66,3 @@ export const detailTitleClass = (title: string) =>
     /[À-ÖØ-Þ]/.test(title)
         ? "detail__title detail__title--accent"
         : "detail__title";
-
-// A point in a film, as a player shows it: "1:12:40", "42:10".
-export const clock = (seconds: number) => {
-    const s = Math.max(0, Math.floor(seconds));
-    const h = Math.floor(s / 3600);
-    const mm = String(Math.floor((s % 3600) / 60)).padStart(h > 0 ? 2 : 1, "0");
-    const ss = String(s % 60).padStart(2, "0");
-    return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-};

@@ -9,13 +9,11 @@ import type {
     ApiInbox,
     ApiLiveChecks,
     ApiMe,
-    ApiMoment,
     ApiPerson,
     ApiProfile,
     ApiRequest,
     ApiRequestCandidate,
     ApiRequests,
-    ApiSalle,
     ApiSeasonNames,
     ApiShowCandidate,
     ApiShowDetail,
@@ -583,8 +581,6 @@ export interface DmSettings {
     readonly tvPlexImportedAt: string | null;
     readonly letterboxdUsername: string | null;
     readonly letterboxdSync: boolean;
-    // The language Demander starts on (Réglages; Standard by default).
-    readonly requestLanguage: "standard" | "french";
 }
 
 export interface LetterboxdSyncResult {
@@ -599,18 +595,6 @@ export const setDmSetting = (dm: "ensemble" | "solo", enabled: boolean) =>
     postJson<DmSettings>(
         "/api/me/settings",
         JSON.stringify({ dm, enabled }),
-        "application/json",
-    );
-
-// The language Demandes starts on: members set it in Réglages or on
-// Demandes, Plex guests (Limblight squared) on Demandes only.
-export type RequestLanguage = DmSettings["requestLanguage"];
-export const getRequestLanguage = () =>
-    getJson<{ requestLanguage: RequestLanguage }>("/api/me/request-language");
-export const setRequestLanguage = (requestLanguage: RequestLanguage) =>
-    postJson<{ requestLanguage: RequestLanguage }>(
-        "/api/me/request-language",
-        JSON.stringify({ requestLanguage }),
         "application/json",
     );
 
@@ -949,12 +933,4 @@ export const cancelRequest = (r: ApiRequest) =>
                   },
         ),
         "application/json",
-    );
-
-// ---- The Salle tab and the séance's moments (docs/features/c-limb.md) ---
-export const useSalle = (version = 0) =>
-    useJson<ApiSalle>("/api/salle", version);
-export const sessionMoments = (sessionId: string) =>
-    getJson<ReadonlyArray<ApiMoment>>(
-        `/api/sessions/moments?id=${encodeURIComponent(sessionId)}`,
     );

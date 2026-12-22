@@ -1,10 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-    type DmSettings,
-    getDmSettings,
-    setDmSetting,
-    setRequestLanguage,
-} from "../api";
+import { type DmSettings, getDmSettings, setDmSetting } from "../api";
 import { LetterboxdExport } from "../components/LetterboxdExport";
 import { LetterboxdSettings } from "../components/LetterboxdSettings";
 import { PlexImportSetting } from "../components/PlexImportSetting";
@@ -17,11 +12,6 @@ const THEMES: ReadonlyArray<readonly [ThemeChoice, string]> = [
     ["nuit", "Nuit"],
     ["rose", "Rose"],
 ];
-
-const LANGUES = [
-    ["standard", "Standard"],
-    ["french", "Français"],
-] as const;
 
 const ROWS = [
     {
@@ -68,17 +58,6 @@ export const Settings = () => {
             .finally(() => setBusy(null));
     };
 
-    const chooseLanguage = (langue: DmSettings["requestLanguage"]) => {
-        setBusy("langue");
-        setError(null);
-        setRequestLanguage(langue)
-            .then(({ requestLanguage }) =>
-                setSettings((s) => s && { ...s, requestLanguage }),
-            )
-            .catch((e: Error) => setError(e.message))
-            .finally(() => setBusy(null));
-    };
-
     return (
         <main className="page">
             <section className="hero">
@@ -88,7 +67,10 @@ export const Settings = () => {
                 </h1>
                 <p
                     className="hero__lede"
-                    style={{ marginTop: 32, maxWidth: "30ch" }}
+                    style={{
+                        marginTop: "var(--lede-gap, 32px)",
+                        maxWidth: "var(--lede-width, 30ch)",
+                    }}
                 >
                     Le bot peut te demander ton avis{" "}
                     <em>juste après le flim.</em>
@@ -117,29 +99,6 @@ export const Settings = () => {
             </div>
             {settings === null && !error && (
                 <div className="loader" style={{ margin: "48px 0" }} />
-            )}
-            {settings && (
-                <div className="settings">
-                    <div className="setting">
-                        <div>
-                            <h2 className="setting__title">
-                                Langue de mes demandes
-                            </h2>
-                            <p className="setting__body">
-                                La langue choisie d'office quand tu demandes un
-                                flim ou une série pour Plex, sur le site comme
-                                avec /req. Tu peux toujours changer au cas par
-                                cas sur Demandes.
-                            </p>
-                        </div>
-                        <Segmented
-                            label="Langue de mes demandes"
-                            options={LANGUES}
-                            value={settings.requestLanguage}
-                            onChange={(l) => busy === null && chooseLanguage(l)}
-                        />
-                    </div>
-                </div>
             )}
             {settings && (
                 <div className="settings">

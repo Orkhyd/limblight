@@ -32,7 +32,16 @@ export interface DuelRow {
     readonly otherFilms: ReadonlyArray<string>;
 }
 
-export type ApiDuel = Omit<DuelRow, "loserFilm">;
+// winnerId/winnerTagline (or loserId/loserTagline) are null when that
+// participant has been hidden (left the server): the duel, votes, film,
+// and the other side stay intact.
+export type ApiDuel = Omit<
+    DuelRow,
+    "loserFilm" | "winnerId" | "winnerTagline"
+> & {
+    readonly winnerId: string | null;
+    readonly winnerTagline: string | null;
+};
 
 export const publicDuel = ({ loserFilm: _, ...duel }: DuelRow): ApiDuel => duel;
 

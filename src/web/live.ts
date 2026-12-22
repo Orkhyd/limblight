@@ -55,6 +55,21 @@ export type LiveOut =
           readonly y: number;
       };
 
+export const PLEX_LIVE_ROUTE = "#/plex";
+
+const DISCORD_ID = /^\d{5,25}$/;
+const PLEX_GUEST_ID = /^plex:[1-9]\d{0,15}$/;
+
+export const isLiveUserId = (id: string): boolean =>
+    DISCORD_ID.test(id) || PLEX_GUEST_ID.test(id);
+
+// Plex guests may only be in the /plex hub's room (or hidden/null);
+// never in any archive page's room.
+export const canJoinLiveRoute = (
+    route: string | null,
+    guest: boolean,
+): boolean => !guest || route === null || route === PLEX_LIVE_ROUTE;
+
 const ROUTE_MAX = 200;
 // x is a fraction of the page's width (layouts differ by screen), y page
 // pixels from the top.
@@ -88,7 +103,7 @@ export const parseLiveIn = (raw: string): LiveIn | null => {
             return { t: "cursor-gone" };
         case "check":
             return typeof o.with === "string" &&
-                /^\d{5,25}$/.test(o.with) &&
+                isLiveUserId(o.with) &&
                 finite(o.x, 0, 1) &&
                 finite(o.y, 0, 200_000)
                 ? {

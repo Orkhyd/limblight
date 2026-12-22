@@ -4,6 +4,9 @@ import { App } from "./App";
 import { installDemo } from "./demo";
 import { inPlexHub, PlexHub } from "./pages/PlexHub";
 import "./styles.css";
+import "./programme.css";
+import "./interior.css";
+import { programme } from "./programme";
 import { followSystemTheme } from "./theme";
 
 // The demo site answers the API itself (demo.ts); dropped from the real
@@ -12,6 +15,7 @@ if (import.meta.env.MODE === "demo") installDemo();
 
 // The Plex hub wears Plex's colour (styles.css, [data-hub="plex"]).
 if (inPlexHub()) document.documentElement.dataset.hub = "plex";
+else if (programme) document.documentElement.dataset.edition = "programme";
 
 // Nuit or Rose (theme.ts); public/theme.js already set it for the paint.
 followSystemTheme();

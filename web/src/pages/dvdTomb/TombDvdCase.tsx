@@ -9,6 +9,7 @@ import {
     useState,
 } from "react";
 import type { ApiEventFilm } from "../../api";
+import { LimblightMark } from "../../components/ui";
 import { SeenSeal, SeenSheet, type SeenSheetData } from "./SeenMarks";
 import type { PosterColorInfo, TombDesign } from "./types";
 import "./TombDvdCase.css";
@@ -191,25 +192,16 @@ const FrontAccent = ({ d }: { readonly d: FrontFaceData }): ReactNode => {
         case "foil-frame":
             return (
                 <div className="tomb-acc tomb-acc--foil" aria-hidden="true">
-                    <i className="tomb-acc__corner tomb-acc__corner--tl" />
-                    <i className="tomb-acc__corner tomb-acc__corner--tr" />
-                    <i className="tomb-acc__corner tomb-acc__corner--bl" />
-                    <i className="tomb-acc__corner tomb-acc__corner--br" />
-                    <span className="tomb-acc__plate">
-                        {clip(film.title, 34)}
-                    </span>
+                    <span>✦</span>
                 </div>
             );
         case "steel-emboss":
             return (
                 <div className="tomb-acc tomb-acc--steel" aria-hidden="true">
-                    <span>{clip(film.title, 30)}</span>
-                    <small>
-                        {joinParts([
-                            film.director,
-                            film.year?.toString() ?? null,
-                        ]) || "LIMBLIGHT"}
-                    </small>
+                    <svg viewBox="90 45 390 430" aria-hidden="true">
+                        <LimblightMark />
+                    </svg>
+                    <small>ÉDITION 2026</small>
                 </div>
             );
         case "blind-monolith":
@@ -284,15 +276,6 @@ export function TombFrontCover({
                 )}
                 <FrontAccent d={face} />
                 {seen ? <SeenSeal /> : null}
-            </div>
-            <div className="tomb-emboss" aria-hidden="true">
-                LIMBLIGHT
-            </div>
-            <div className="tomb-pegs" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
             </div>
             <div className="tomb-crease" aria-hidden="true" />
             <div className="tomb-sheen" aria-hidden="true" />
@@ -716,7 +699,12 @@ export function TombDvdCase({
 
     const handleMove = (e: PointerEvent<HTMLDivElement>) => {
         const el = caseRef.current;
-        if (!el) return;
+        if (
+            !el ||
+            e.pointerType === "touch" ||
+            matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+            return;
         const rect = e.currentTarget.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
         const nx = Math.min(
@@ -856,7 +844,15 @@ export function TombDvdCase({
                     </div>
 
                     <div className="tomb-face tomb-back">
-                        <div className="tomb-back-skin" aria-hidden="true" />
+                        <div className="tomb-back-skin" aria-hidden="true">
+                            {film.posterUrl && (
+                                <img
+                                    src={film.posterUrl}
+                                    alt=""
+                                    draggable={false}
+                                />
+                            )}
+                        </div>
                         <div className="tomb-back-body">
                             <div className="tomb-back__head">
                                 <span>LIMBLIGHT</span>
@@ -893,11 +889,12 @@ export function TombDvdCase({
                         </div>
                     </div>
 
-                    <div className="tomb-edge tomb-spine">
-                        <span>
-                            LIMBLIGHT · {clip(film.title, 34)} · {faces.filmNo}/
-                            {faces.total}
-                        </span>
+                    <div className="tomb-edge tomb-spine" aria-hidden="true">
+                        <svg viewBox="90 45 390 430" aria-hidden="true">
+                            <LimblightMark />
+                        </svg>
+                        <span>{clip(film.title, 34)}</span>
+                        <small>{faces.filmNo}</small>
                     </div>
                     <div className="tomb-edge tomb-edge--right" />
                     <div className="tomb-edge tomb-edge--top" />

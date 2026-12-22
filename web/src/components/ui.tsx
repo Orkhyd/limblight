@@ -9,8 +9,10 @@ import {
 } from "react";
 import { PLEX_HUB_PATH } from "../../../src/web/plexAuth";
 import type { ApiPerson } from "../api";
+import { programme } from "../programme";
 import type { Route } from "../router";
 import { href } from "../router";
+import { NavYear } from "./NavYear";
 import { WitchHat } from "./WitchHat";
 
 const LINKS = [
@@ -25,7 +27,6 @@ const LINKS = [
     },
     { page: "duels", label: "Duels", to: href.duels },
     { page: "shows", label: "Séries", to: href.shows },
-    { page: "salle", label: "Salle", to: href.salle },
     { page: "feed", label: "Fil", to: href.feed },
     { page: "requests", label: "Demandes", to: href.requests },
     { page: "event", label: "Événement", to: href.event },
@@ -33,7 +34,7 @@ const LINKS = [
 
 type NavLink = (typeof LINKS)[number];
 
-// On a phone the eight links don't fit across the top: four go in a tab
+// On a phone the seven links don't fit across the top: four go in a tab
 // bar at the bottom (under the thumb), the rest in its "Plus" sheet with
 // the account's links.
 const DOCK_PAGES: ReadonlyArray<NavLink["page"]> = [
@@ -62,15 +63,90 @@ const Clock = () => {
     );
 };
 
+const NavMenu = ({
+    label,
+    trigger,
+    children,
+    className = "",
+}: {
+    label: string;
+    trigger: ReactNode;
+    children: ReactNode;
+    className?: string;
+}) => {
+    const menu = useRef<HTMLDetailsElement>(null);
+    useEffect(() => {
+        const close = (e: Event) => {
+            const node = menu.current;
+            if (node?.open && !node.contains(e.target as Node))
+                node.open = false;
+        };
+        document.addEventListener("pointerdown", close);
+        document.addEventListener("focusin", close);
+        return () => {
+            document.removeEventListener("pointerdown", close);
+            document.removeEventListener("focusin", close);
+        };
+    }, []);
+    return (
+        <details
+            className={`programme-account ${className}`}
+            ref={menu}
+            onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                    e.currentTarget.open = false;
+                    e.currentTarget.querySelector("summary")?.focus();
+                }
+            }}
+        >
+            <summary aria-label={label}>
+                {trigger}
+                <svg
+                    aria-hidden="true"
+                    width="12"
+                    height="8"
+                    viewBox="0 0 12 8"
+                >
+                    <path
+                        d="M1 1l5 5 5-5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                    />
+                </svg>
+            </summary>
+            <div>{children}</div>
+        </details>
+    );
+};
+
+const AccountMenu = ({ user }: { user: ApiPerson }) => (
+    <NavMenu label="Mon compte" trigger={<Avatar person={user} />}>
+        <a href={href.profile(user.id)}>Mon profil</a>
+        <a href={href.diary}>Diary</a>
+        <a href={href.settings}>Réglages</a>
+        <button type="submit">Se déconnecter</button>
+    </NavMenu>
+);
+
+export const LimblightMark = () => (
+    <>
+        <path fill="#f3af18" d="M190 116L282 55V245L457 321L365 380L190 304Z" />
+        <path fill="currentColor" d="M105 361L165 325L266 366L124 459Z" />
+    </>
+);
+
 export const Nav = ({
     route,
     user,
+    ping,
     unread = 0,
     dev = false,
     hub = "archive",
 }: {
     route: Route;
     user: ApiPerson | null;
+    ping?: ReactNode;
     unread?: number;
     dev?: boolean;
     // The Plex hub (web/src/pages/PlexHub.tsx): its own brand, no links
@@ -241,23 +317,40 @@ export const Nav = ({
                 </>
             )}
             <nav className="nav mono" ref={ref}>
-                <a
-                    className="nav__brand"
-                    href={hub === "plex" ? PLEX_HUB_PATH : href.sessions}
-                >
-                    <span className="nav__dot" aria-hidden />
-                    {hub === "plex"
-                        ? "Limblight / Plex"
-                        : "Limblight / Archive"}
-                    {dev && <span className="nav__dev">Dév</span>}
-                </a>
+                {programme && route.page === "sessions" ? (
+                    <NavYear />
+                ) : (
+                    <a
+                        className="nav__brand"
+                        aria-label={
+                            programme ? "Limblight · Accueil" : undefined
+                        }
+                        href={hub === "plex" ? PLEX_HUB_PATH : href.sessions}
+                    >
+                        {programme ? (
+                            <>
+                                <svg
+                                    className="programme-brand"
+                                    viewBox="90 45 390 430"
+                                    aria-hidden="true"
+                                >
+                                    <LimblightMark />
+                                </svg>
+                                <span className="nav__word">Limblight</span>
+                            </>
+                        ) : (
+                            <>
+                                <span className="nav__dot" aria-hidden />
+                                {hub === "plex"
+                                    ? "Limblight / Plex"
+                                    : "Limblight / Archive"}
+                            </>
+                        )}
+                        {dev && <span className="nav__dev">Dév</span>}
+                    </a>
+                )}
                 <div className="nav__links">
                     {(hub === "plex" ? [] : LINKS).map((link, i) =>
-                        // The seasonal event wears a pill instead of a plain
-                        // link: INBOX's geometry, the edition's year in
-                        // place of the ordinal, and the witch's hat perched
-                        // on its top-left corner, a few flakes drifting
-                        // around it (styles.css, ".nav__event").
                         link.page === "event" ? (
                             <a
                                 key={link.page}
@@ -286,23 +379,59 @@ export const Nav = ({
                         ) : (
                             <a
                                 key={link.page}
-                                className="nav__link"
+                                className={
+                                    DOCK_PAGES.includes(link.page)
+                                        ? "nav__link"
+                                        : "nav__link nav__secondary"
+                                }
                                 href={link.to}
                                 aria-current={
                                     current === link.page ? "page" : undefined
                                 }
                             >
-                                <sup>0{i + 1}</sup>
+                                {!programme && <sup>0{i + 1}</sup>}
                                 {link.label}
                             </a>
                         ),
                     )}
+                    {programme && hub === "archive" && (
+                        <NavMenu
+                            key={current}
+                            label="Plus de pages"
+                            className="nav__more"
+                            trigger={
+                                inMore && inMore.page !== "event"
+                                    ? "short" in inMore
+                                        ? inMore.short
+                                        : inMore.label
+                                    : "Plus"
+                            }
+                        >
+                            {MORE.filter((link) => link.page !== "event").map(
+                                (link) => (
+                                    <a
+                                        key={link.page}
+                                        href={link.to}
+                                        onClick={(e) =>
+                                            e.currentTarget
+                                                .closest("details")
+                                                ?.removeAttribute("open")
+                                        }
+                                        aria-current={
+                                            current === link.page
+                                                ? "page"
+                                                : undefined
+                                        }
+                                    >
+                                        {link.label}
+                                    </a>
+                                ),
+                            )}
+                        </NavMenu>
+                    )}
                 </div>
                 <div className="nav__meta">
-                    {/* The brand is hidden on a phone; the badge isn't. */}
-                    {dev && (
-                        <span className="nav__dev nav__dev--phone">Dév</span>
-                    )}
+                    {ping}
                     {user && hub === "plex" ? (
                         <form
                             method="post"
@@ -329,14 +458,16 @@ export const Nav = ({
                             action="/api/auth/logout"
                             className="nav__user"
                         >
-                            <a
-                                className="nav__me"
-                                href={href.profile(user.id)}
-                                title="Mon profil"
-                            >
-                                <Avatar person={user} />
-                                <span>{user.name}</span>
-                            </a>
+                            {!programme && (
+                                <a
+                                    className="nav__me"
+                                    href={href.profile(user.id)}
+                                    title="Mon profil"
+                                >
+                                    <Avatar person={user} />
+                                    <span>{user.name}</span>
+                                </a>
+                            )}
                             <a
                                 className="nav__logout nav__inbox"
                                 href={href.inbox}
@@ -356,27 +487,43 @@ export const Nav = ({
                                     </span>
                                 )}
                             </a>
-                            <a
-                                className="nav__logout nav__desk"
-                                href={href.diary}
-                                title="Importer mon diary Letterboxd"
-                            >
-                                Diary
-                            </a>
-                            <a
-                                className="nav__logout nav__desk"
-                                href={href.settings}
-                                title="Demandes d'avis après les flims"
-                            >
-                                Réglages
-                            </a>
-                            <button
-                                type="submit"
-                                className="nav__logout nav__desk"
-                                title="Se déconnecter"
-                            >
-                                Sortir
-                            </button>
+                            {programme ? (
+                                <AccountMenu user={user} key={route.page} />
+                            ) : (
+                                <>
+                                    <a
+                                        className="nav__logout nav__desk"
+                                        href={href.diary}
+                                        aria-current={
+                                            route.page === "diary"
+                                                ? "page"
+                                                : undefined
+                                        }
+                                        title="Importer mon diary Letterboxd"
+                                    >
+                                        Diary
+                                    </a>
+                                    <a
+                                        className="nav__logout nav__desk"
+                                        href={href.settings}
+                                        aria-current={
+                                            route.page === "settings"
+                                                ? "page"
+                                                : undefined
+                                        }
+                                        title="Demandes d'avis après les flims"
+                                    >
+                                        Réglages
+                                    </a>
+                                    <button
+                                        type="submit"
+                                        className="nav__logout nav__desk"
+                                        title="Se déconnecter"
+                                    >
+                                        Sortir
+                                    </button>
+                                </>
+                            )}{" "}
                         </form>
                     ) : (
                         <>

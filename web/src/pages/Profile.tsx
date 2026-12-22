@@ -44,6 +44,7 @@ import { FilmCloud } from "../components/FilmCloud";
 import { Panel } from "../components/FilmFixer";
 import { filmLink } from "../components/filmLink";
 import { HeaderArt, useFilmArt } from "../components/HeaderArt";
+import { CommentTicket } from "../components/Minuit";
 import { RatingWord } from "../components/RatingWord";
 import { RichText } from "../components/RichText";
 import { SentenceEditor } from "../components/SentenceEditor";
@@ -60,6 +61,7 @@ import {
     SENTENCES,
     sentenceById,
 } from "../profileSentences";
+import { programme } from "../programme";
 import { plainRich } from "../richText";
 import { href } from "../router";
 import { episodeLabel } from "../shows";
@@ -774,15 +776,16 @@ const FavoriteBar = ({
 const FavoritesSection = ({
     profile,
     kind = "film",
-    isMe,
+    editable,
     onSaved,
 }: {
     profile: ApiProfile;
     // my five films, or my five shows
     kind?: "film" | "show";
-    isMe: boolean;
+    editable: boolean;
     onSaved: () => void;
 }) => {
+    const { isMe } = profile;
     const isFilm = kind === "film";
     const initial = isFilm ? profile.favorites : profile.favoriteShows;
     const [open, setOpen] = useState(false);
@@ -898,7 +901,7 @@ const FavoritesSection = ({
         return (
             <>
                 <h2 className="mono muted">{title}</h2>
-                {list.length === 0 && !isMe ? (
+                {list.length === 0 && !editable ? (
                     <p className="mono muted">
                         {isFilm
                             ? "Pas encore choisis."
@@ -916,7 +919,7 @@ const FavoritesSection = ({
                         ))}
                     </div>
                 )}
-                {isMe && (
+                {editable && (
                     <div className="share__buttons" style={{ marginTop: 20 }}>
                         <button
                             type="button"
@@ -1507,6 +1510,7 @@ const ProfileBody = ({
                 ? layout.hidden.filter((h) => h !== id)
                 : [...layout.hidden, id],
         });
+    const editable = isMe && (!programme || editing);
     const fixed = { layout, editing, onToggle: toggle };
     const home = profile.countries.home;
     const homeCity = home ? cityFor(person.id, home) : null;
@@ -1551,7 +1555,7 @@ const ProfileBody = ({
                                       >
                                           <Medal
                                               duel={d}
-                                              title={`${duelLabel(d)} · ${d.title} · « ${plainRich(d.winnerTagline)} »`}
+                                              title={`${duelLabel(d)} · ${d.title}${d.winnerTagline ? ` · « ${plainRich(d.winnerTagline)} »` : ""}`}
                                           />
                                       </a>
                                   ))}
@@ -1566,7 +1570,7 @@ const ProfileBody = ({
             node: (
                 <FavoritesSection
                     profile={profile}
-                    isMe={isMe}
+                    editable={editable}
                     onSaved={onSaved}
                 />
             ),
@@ -1578,7 +1582,7 @@ const ProfileBody = ({
                 <FavoritesSection
                     profile={profile}
                     kind="show"
-                    isMe={isMe}
+                    editable={editable}
                     onSaved={onSaved}
                 />
             ),
@@ -1630,37 +1634,54 @@ const ProfileBody = ({
                 <>
                     <h2 className="mono muted">Commentaire épinglé</h2>
                     {profile.pinned ? (
-                        <a
-                            className="pinned"
-                            href={
-                                profile.pinned.solo
-                                    ? href.film(profile.pinned.film.tmdbId)
-                                    : href.session(profile.pinned.sessionId)
-                            }
-                        >
-                            <span className="pinned__film mono">
-                                {profile.pinned.film.title}
-                                {profile.pinned.film.year &&
-                                    ` (${profile.pinned.film.year})`}
-                                {profile.pinned.rating !== null &&
-                                    ` · ${profile.pinned.rating}/10`}
-                            </span>
-                            <q className="pinned__comment">
-                                <RichText
-                                    text={profile.pinned.comment}
-                                    inLink
-                                />
-                            </q>
-                            <span className="pinned__date mono">
-                                {formatDate(profile.pinned.reactedAt)}
-                            </span>
-                        </a>
+                        programme ? (
+                            <CommentTicket
+                                className="stub--pinned"
+                                href={
+                                    profile.pinned.solo
+                                        ? href.film(profile.pinned.film.tmdbId)
+                                        : href.session(profile.pinned.sessionId)
+                                }
+                                person={person}
+                                film={profile.pinned.film}
+                                comment={profile.pinned.comment}
+                                rating={profile.pinned.rating}
+                                date={formatDate(profile.pinned.reactedAt)}
+                                posterSize="w342"
+                            />
+                        ) : (
+                            <a
+                                className="pinned"
+                                href={
+                                    profile.pinned.solo
+                                        ? href.film(profile.pinned.film.tmdbId)
+                                        : href.session(profile.pinned.sessionId)
+                                }
+                            >
+                                <span className="pinned__film mono">
+                                    {profile.pinned.film.title}
+                                    {profile.pinned.film.year &&
+                                        ` (${profile.pinned.film.year})`}
+                                    {profile.pinned.rating !== null &&
+                                        ` · ${profile.pinned.rating}/10`}
+                                </span>
+                                <q className="pinned__comment">
+                                    <RichText
+                                        text={profile.pinned.comment}
+                                        inLink
+                                    />
+                                </q>
+                                <span className="pinned__date mono">
+                                    {formatDate(profile.pinned.reactedAt)}
+                                </span>
+                            </a>
+                        )
                     ) : (
                         <p className="mono muted">
                             {isMe ? "Aucun pour l'instant." : "Aucun."}
                         </p>
                     )}
-                    {isMe && (
+                    {editable && (
                         <div
                             className="share__buttons"
                             style={{ marginTop: 20 }}
@@ -1684,7 +1705,7 @@ const ProfileBody = ({
     };
 
     return (
-        <main className="page">
+        <main className="page profile-page" data-editing={editing}>
             {editing && (
                 <div className="layout-bar mono" role="status">
                     <span>
@@ -1733,17 +1754,15 @@ const ProfileBody = ({
                 </Panel>
             )}
             <section className="detail profile">
-                {isMe && (
+                {isMe && (!programme || !editing) && (
                     <button
                         type="button"
                         className="layout-pen"
                         aria-pressed={editing}
-                        title={
-                            editing
-                                ? "Terminer"
-                                : "Arranger ma page : déplacer, masquer"
+                        title={editing ? "Terminer" : "Modifier mon profil"}
+                        aria-label={
+                            editing ? "Terminer" : "Modifier mon profil"
                         }
-                        aria-label={editing ? "Terminer" : "Arranger ma page"}
                         onClick={() => setEditing((e) => !e)}
                     >
                         {editing ? "✓" : "✎"}
@@ -1760,7 +1779,7 @@ const ProfileBody = ({
                                 <Avatar person={person} large />
                             </span>
                             <div className="profile__name-col">
-                                {isMe ? (
+                                {editable ? (
                                     <NameEditor
                                         profile={profile}
                                         onSaved={onNameChanged}
@@ -1801,7 +1820,7 @@ const ProfileBody = ({
                                     films={profile.traitFilms}
                                 />
                             </p>
-                            {isMe && !editing && (
+                            {editable && (
                                 <div className="share__buttons">
                                     <SentencePicker
                                         profile={profile}
@@ -1833,7 +1852,7 @@ const ProfileBody = ({
                                 </div>
                             )}
                         </Fixed>
-                        {(isMe || profile.currentShow) && (
+                        {(editable || profile.currentShow) && (
                             <Fixed
                                 id="binge"
                                 label="Binge watchage actuel"
@@ -1842,7 +1861,7 @@ const ProfileBody = ({
                                 <div className="binge">
                                     <div className="binge__head mono muted">
                                         Binge watchage actuel
-                                        {isMe && !editing && (
+                                        {editable && (
                                             <CurrentShowPicker
                                                 profile={profile}
                                                 onSaved={onSaved}
@@ -1862,7 +1881,7 @@ const ProfileBody = ({
                     <Fixed id="altar" label="L'autel" {...fixed}>
                         <Altar
                             idol={profile.idol}
-                            isMe={isMe}
+                            isMe={editable}
                             onSaved={onSaved}
                         />
                     </Fixed>
@@ -1900,20 +1919,30 @@ const ProfileBody = ({
             </section>
 
             {editing ? (
-                <section className="show-section">
-                    <BrickEditor
-                        bars={PROFILE_BRICKS.flatMap((id) => {
-                            const b = bricks[id];
-                            return b
-                                ? [{ id, label: b.label, hint: b.hint }]
-                                : [];
-                        })}
-                        order={layout.order}
-                        hidden={layout.hidden}
-                        onOrder={(order) => saveLayout({ ...layout, order })}
-                        onToggle={toggle}
-                    />
-                </section>
+                <>
+                    <section className="show-section">
+                        <BrickEditor
+                            bars={PROFILE_BRICKS.flatMap((id) => {
+                                const b = bricks[id];
+                                return b
+                                    ? [{ id, label: b.label, hint: b.hint }]
+                                    : [];
+                            })}
+                            order={layout.order}
+                            hidden={layout.hidden}
+                            onOrder={(order) =>
+                                saveLayout({ ...layout, order })
+                            }
+                            onToggle={toggle}
+                        />
+                    </section>
+                    {programme &&
+                        (["films", "shows", "pinned"] as const).map((id) => (
+                            <section className="show-section" key={id}>
+                                {bricks[id]?.node}
+                            </section>
+                        ))}
+                </>
             ) : (
                 layout.order.map((id) => {
                     const b = bricks[id];
@@ -1953,6 +1982,7 @@ export const ProfilePage = ({
     }
     return (
         <ProfileBody
+            key={profile.data.person.id}
             profile={profile.data}
             dev={dev}
             onSaved={() => setVersion((v) => v + 1)}

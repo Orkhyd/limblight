@@ -10,7 +10,12 @@ import {
     useShowDetail,
     useShows,
 } from "../api";
-import { DetailTitle, HeaderArt, useFilmArt } from "../components/HeaderArt";
+import {
+    DetailPoster,
+    DetailTitle,
+    HeaderArt,
+    useFilmArt,
+} from "../components/HeaderArt";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { RichText } from "../components/RichText";
 import { atWidth, posterSrcSet } from "../components/ShowPoster";
@@ -330,34 +335,36 @@ const ShowBody = ({
 
                 <div className="detail__grid">
                     <div>
-                        <div className="detail__poster">
-                            {card.posterUrl ? (
-                                <img
-                                    src={atWidth(card.posterUrl, 500)}
-                                    srcSet={posterSrcSet(card.posterUrl)}
-                                    sizes="(max-width: 760px) 240px, 360px"
-                                    alt={`Affiche de ${card.title}`}
-                                />
-                            ) : (
-                                <span className="tile__fallback">
-                                    {card.title}
-                                </span>
-                            )}
-                        </div>
+                        <DetailPoster
+                            src={
+                                card.posterUrl
+                                    ? atWidth(card.posterUrl, 500)
+                                    : null
+                            }
+                            srcSet={
+                                card.posterUrl
+                                    ? posterSrcSet(card.posterUrl)
+                                    : undefined
+                            }
+                            sizes="(max-width: 760px) 240px, 360px"
+                            title={card.title}
+                        />
                     </div>
                     <div>
-                        <span className="mono accent">
-                            {mine ? STATUS_STANDING[mine.status] : "Série"}
-                            {airing && (
-                                <span className="muted"> / {airing}</span>
-                            )}
-                        </span>
-                        <DetailTitle
-                            art={art}
-                            title={card.title}
-                            className={detailTitleClass(card.title)}
-                        />
-                        <p className="detail__when">{whereIAm}</p>
+                        <div className="detail__heading">
+                            <span className="mono accent">
+                                {mine ? STATUS_STANDING[mine.status] : "Série"}
+                                {airing && (
+                                    <span className="muted"> / {airing}</span>
+                                )}
+                            </span>
+                            <DetailTitle
+                                art={art}
+                                title={card.title}
+                                className={detailTitleClass(card.title)}
+                            />
+                            <p className="detail__when">{whereIAm}</p>
+                        </div>
                         <div className="facts">
                             {[
                                 ["Première diffusion", card.year],
@@ -445,7 +452,7 @@ const ShowBody = ({
                             ← Séries
                         </a>
                     </div>
-                    <div>
+                    <div className="detail__content">
                         {detail.overview && (
                             <p className="overview">{detail.overview}</p>
                         )}

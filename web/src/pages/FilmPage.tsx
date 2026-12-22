@@ -8,7 +8,12 @@ import {
 } from "../api";
 import { Comments } from "../components/Comments";
 import { FilmFixer } from "../components/FilmFixer";
-import { DetailTitle, HeaderArt, useFilmArt } from "../components/HeaderArt";
+import {
+    DetailPoster,
+    DetailTitle,
+    HeaderArt,
+    useFilmArt,
+} from "../components/HeaderArt";
 import { countedReactions, ratingsByFilm } from "../derive";
 import {
     detailTitleClass,
@@ -133,6 +138,7 @@ export const FilmPage = ({
     };
     return (
         <FilmView
+            key={film.tmdbId}
             archive={archive}
             film={film}
             outside={!known}
@@ -173,18 +179,7 @@ const FilmView = ({
                 <HeaderArt art={art} poster={film.posterUrl} />
                 <div className="detail__grid">
                     <div>
-                        <div className="detail__poster">
-                            {film.posterUrl ? (
-                                <img
-                                    src={film.posterUrl}
-                                    alt={`Affiche de ${film.title}`}
-                                />
-                            ) : (
-                                <span className="tile__fallback">
-                                    {film.title}
-                                </span>
-                            )}
-                        </div>
+                        <DetailPoster src={film.posterUrl} title={film.title} />
                         {viewerId !== null && (
                             <FilmFixer
                                 film={film}
@@ -194,16 +189,18 @@ const FilmView = ({
                         )}
                     </div>
                     <div>
-                        <span className="mono accent">
-                            {sessions.some((s) => s.shared)
-                                ? "Vu ensemble"
-                                : "Pas encore vu ensemble"}
-                        </span>
-                        <DetailTitle
-                            art={art}
-                            title={film.title}
-                            className={detailTitleClass(film.title)}
-                        />
+                        <div className="detail__heading">
+                            <span className="mono accent">
+                                {sessions.some((s) => s.shared)
+                                    ? "Vu ensemble"
+                                    : "Pas encore vu ensemble"}
+                            </span>
+                            <DetailTitle
+                                art={art}
+                                title={film.title}
+                                className={detailTitleClass(film.title)}
+                            />
+                        </div>
                         <div className="facts">
                             {[
                                 ["Année", film.year],
@@ -309,7 +306,7 @@ const FilmView = ({
                             </>
                         )}
                     </aside>
-                    <div>
+                    <div className="detail__content">
                         {film.overview && (
                             <p className="overview">{film.overview}</p>
                         )}

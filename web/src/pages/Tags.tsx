@@ -46,7 +46,7 @@ export const Tags = ({
                             }
                             aria-current={selected?.name === t.name}
                             style={{
-                                fontSize: `clamp(28px, ${3 + (t.films.length / max) * 6}vw, ${48 + (t.films.length / max) * 100}px)`,
+                                fontSize: `var(--tag-size, clamp(28px, ${3 + (t.films.length / max) * 6}vw, ${48 + (t.films.length / max) * 100}px))`,
                             }}
                         >
                             {t.name}

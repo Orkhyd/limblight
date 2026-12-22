@@ -197,8 +197,15 @@
     background: var(--accent);
 }
 
+.hotte-hero__head {
+    display: flex;
+    align-items: last baseline;
+    gap: clamp(20px, 2.8vw, 32px);
+}
+
 .hotte-hero__title {
     margin: 0;
+    min-width: 0;
     font-family: var(--serif);
     font-weight: 400;
     font-size: clamp(32px, 4.8vw, 58px);
@@ -207,29 +214,19 @@
     color: var(--ink);
 }
 
-/* The edition, set beside the title rather than inside it: a small
-   italic serif numeral in a hairline accent frame, raised to the title's
-   cap height. It sits in the h1, so the heading still reads "La Hotte de
-   la Sorcière Verte 2026" to a screen reader. */
-.hotte-hero__year {
-    display: inline-block;
-    margin-left: 0.22em;
-    padding: 0.08em 0.34em 0.12em;
-    border: 1px solid color-mix(in srgb, var(--accent) 58%, var(--ink));
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
-    font-size: 0.4em;
-    font-style: italic;
-    letter-spacing: 0.03em;
-    line-height: 1;
-    /* The numeral is text, so it takes the card's own ink rather than
-       the accent: on this card the accent is Rose Neon's deep magenta
-       over the theme's page colour, which only reached 3.8:1. The accent
-       stays in the frame and in the wash behind it, where it is
-       decoration and carries no contrast duty. */
-    color: var(--ink);
-    vertical-align: 0.5em;
-    white-space: nowrap;
+.hotte-hero__edition {
+    flex: none;
+    font-family: "Aguafina Script", var(--serif);
+    font-style: normal;
+    font-weight: 400;
+    font-size: clamp(92px, 11.5vw, 148px);
+    line-height: 0.56;
+    letter-spacing: -0.02em;
+    padding-right: 0.2em;
+    color: var(--accent);
+    transform: rotate(-3deg) translateY(0.03em);
+    transform-origin: 50% 80%;
+    user-select: none;
 }
 
 .hotte-hero__sub {
@@ -931,34 +928,14 @@ a.hotte-hero__colophon-who:focus-visible > span {
 
 /* Full Tomb Index box front rendered proportionally on each scattered case. */
 .dvd-flat__top.tomb-lid-front {
-    --frame: 0.7em;
+    --frame: 0.36em;
     --gx: 28%;
     --gy: 18%;
     font-size: calc(var(--w) / 22.8);
     line-height: 1.25;
     box-sizing: border-box;
     color: var(--tomb-ink, #faf5eb);
-    border-radius: 0.3em 0.9em 0.9em 0.3em;
-    box-shadow:
-        0 0 1.2em color-mix(in srgb, var(--tomb-glow) 34%, transparent),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
-.dvd-flat[data-material="polycarbonate"] .dvd-flat__top.tomb-lid-front {
-    box-shadow:
-        0 0 1.8em color-mix(in srgb, var(--tomb-glow) 55%, transparent),
-        inset 0 0 1.4em color-mix(in srgb, var(--tomb-glow) 46%, transparent);
-}
-
-.dvd-flat[data-material="pearl-resin"] .dvd-flat__top.tomb-lid-front {
-    box-shadow:
-        0 0 1.6em
-        color-mix(in srgb, var(--tomb-glow) 50%, rgba(255, 255, 255, 0.35)),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.45);
-}
-
-.dvd-flat[data-material="amaray-matte"] .dvd-flat__top.tomb-lid-front {
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    box-shadow: 0.14em 0.25em 0.55em #0005;
 }
 
 .dvd-flat__top > img {
@@ -1005,6 +982,7 @@ a.hotte-hero__colophon-who:focus-visible > span {
 }
 
 .dvd-flat__spine {
+    border-radius: calc(var(--t) * 0.24);
     left: 0;
     width: var(--w);
     top: calc(var(--d) - var(--t));
@@ -1032,6 +1010,7 @@ a.hotte-hero__colophon-who:focus-visible > span {
 }
 
 .dvd-flat__side {
+    border-radius: calc(var(--t) * 0.2);
     top: 0;
     width: var(--t);
     height: var(--d);
@@ -1045,13 +1024,6 @@ a.hotte-hero__colophon-who:focus-visible > span {
         var(--tomb-shell, var(--spine-dark));
     box-shadow: inset 0 0 0 1px
         color-mix(in srgb, var(--tomb-spine-dark, #0d0c0b) 65%, transparent);
-}
-
-.dvd-flat[data-material="polycarbonate"] .dvd-flat__side,
-.dvd-flat[data-material="polycarbonate"] .dvd-flat__spine {
-    box-shadow:
-        0 0 10px color-mix(in srgb, var(--tomb-glow) 55%, transparent),
-        inset 0 0 0 1px color-mix(in srgb, var(--tomb-glow) 45%, transparent);
 }
 
 .dvd-flat__side--right {
@@ -2001,13 +1973,16 @@ a.hotte-hero__colophon-who:focus-visible > span {
         padding: 13px 16px 10px;
     }
 
+    .hotte-hero__head {
+        gap: 16px;
+    }
+
     .hotte-hero__title {
         font-size: clamp(26px, 7.2vw, 36px);
     }
 
-    .hotte-hero__year {
-        font-size: 0.44em;
-        vertical-align: 0.42em;
+    .hotte-hero__edition {
+        font-size: clamp(72px, 20vw, 104px);
     }
 
     .hotte-hero__sub {
@@ -2321,4 +2296,73 @@ a.hotte-hero__colophon-who:focus-visible > span {
 .hotte-2d-card[data-seen="true"]:hover,
 .hotte-2d-card[data-seen="true"]:focus-visible {
     opacity: 1;
+}
+
+/* ---- The random pick (Event.tsx, pickRandom) ----
+   The button is the add pill's sibling, in the same tokens. The shuffle
+   lights one case at a time with data-picking, set straight on the DOM
+   (no re-render per beat): the case gets its hover look -- lifted off the
+   pile, accent ring, full strength even if seen -- on a quicker
+   transition so the fast first beats still read. */
+.hotte-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 12px 0 10px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.hotte-pick svg {
+    color: var(--muted);
+    transition: transform 0.3s ease;
+}
+
+.hotte-pick:hover,
+.hotte-pick:focus-visible {
+    border-color: var(--ink-2);
+    outline: none;
+}
+
+.hotte-pick[data-picking="true"] {
+    border-color: var(--accent);
+    cursor: progress;
+}
+
+.hotte-pick[data-picking="true"] svg {
+    color: var(--accent);
+    transform: rotate(180deg);
+}
+
+.dvd-flat[data-picking="true"] {
+    transform: translateZ(calc((var(--max-level, 3) + 2) * var(--t)))
+        rotateZ(calc(var(--turn) * 0.5)) scale(1.05);
+    transition-duration: 0.12s;
+}
+
+.dvd-flat[data-picking="true"] .dvd-flat__top,
+.dvd-flat[data-material][data-picking="true"] .dvd-flat__top.tomb-lid-front {
+    box-shadow:
+        inset 0 0 0 2px var(--accent),
+        0 0 0 1px var(--accent),
+        0 18px 40px rgb(0 0 0 / 0.55);
+}
+
+.dvd-flat[data-seen="true"][data-picking="true"] .dvd-flat__face,
+.dvd-flat[data-seen="true"][data-picking="true"] .dvd-flat__shadow,
+.hotte-2d-card[data-seen="true"][data-picking="true"] {
+    opacity: 1;
+}
+
+.hotte-2d-card[data-picking="true"] .hotte-2d-card__poster {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    transition-duration: 0.12s;
 }

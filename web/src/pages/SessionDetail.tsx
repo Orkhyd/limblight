@@ -12,9 +12,13 @@ import { Comments } from "../components/Comments";
 import { DuelCard, DuelEditor } from "../components/Duel";
 import { FavoriteCast } from "../components/FavoriteCast";
 import { FilmFixer } from "../components/FilmFixer";
-import { DetailTitle, HeaderArt, useFilmArt } from "../components/HeaderArt";
+import {
+    DetailPoster,
+    DetailTitle,
+    HeaderArt,
+    useFilmArt,
+} from "../components/HeaderArt";
 import { Hits } from "../components/Hits";
-import { Moments } from "../components/Moments";
 import { ReactionForm } from "../components/ReactionForm";
 import { TagEditor } from "../components/TagEditor";
 import { Avatar, Loading } from "../components/ui";
@@ -521,18 +525,10 @@ export const SessionDetail = ({
 
                 <div className="detail__grid">
                     <div>
-                        <div className="detail__poster">
-                            {film?.posterUrl ? (
-                                <img
-                                    src={film.posterUrl}
-                                    alt={`Affiche de ${session.title}`}
-                                />
-                            ) : (
-                                <span className="tile__fallback">
-                                    {session.title}
-                                </span>
-                            )}
-                        </div>
+                        <DetailPoster
+                            src={film?.posterUrl}
+                            title={session.title}
+                        />
                         {viewerId !== null && (
                             <FilmFixer
                                 session={session}
@@ -543,59 +539,64 @@ export const SessionDetail = ({
                         )}
                     </div>
                     <div>
-                        <span className="mono accent">
-                            {session.number
-                                ? `Séance N°${pad(session.number)}`
-                                : "Séance solo"}
-                            <span className="muted">
-                                {" "}
-                                /{" "}
-                                {
-                                    archive.sessions.filter((s) => s.shared)
-                                        .length
-                                }
+                        <div className="detail__heading">
+                            <span className="mono accent">
+                                {session.number
+                                    ? `Séance N°${pad(session.number)}`
+                                    : "Séance solo"}
+                                <span className="muted">
+                                    {" "}
+                                    /{" "}
+                                    {
+                                        archive.sessions.filter((s) => s.shared)
+                                            .length
+                                    }
+                                </span>
                             </span>
-                        </span>
-                        <DetailTitle
-                            art={art}
-                            title={session.title}
-                            className={detailTitleClass(session.title)}
-                        />
-                        <p
-                            className={
-                                session.finished
-                                    ? "detail__when"
-                                    : "detail__when detail__when--unfinished"
-                            }
-                        >
-                            {whenLine(session, film?.runtimeMinutes ?? null)}
-                        </p>
-                        {!session.finished && session.progress !== null && (
-                            <div
-                                className="progress-dash"
-                                role="img"
-                                aria-label={`${Math.round(session.progress * 100)} % vu`}
+                            <DetailTitle
+                                art={art}
+                                title={session.title}
+                                className={detailTitleClass(session.title)}
+                            />
+                            <p
+                                className={
+                                    session.finished
+                                        ? "detail__when"
+                                        : "detail__when detail__when--unfinished"
+                                }
                             >
-                                <span
-                                    style={{
-                                        width: `${session.progress * 100}%`,
-                                    }}
-                                />
-                                <i
-                                    style={{
-                                        left: `${session.progress * 100}%`,
-                                    }}
-                                />
-                                <small
-                                    className="progress-dash__pct"
-                                    style={{
-                                        left: `${session.progress * 100}%`,
-                                    }}
+                                {whenLine(
+                                    session,
+                                    film?.runtimeMinutes ?? null,
+                                )}
+                            </p>
+                            {!session.finished && session.progress !== null && (
+                                <div
+                                    className="progress-dash"
+                                    role="img"
+                                    aria-label={`${Math.round(session.progress * 100)} % vu`}
                                 >
-                                    {Math.round(session.progress * 100)} %
-                                </small>
-                            </div>
-                        )}
+                                    <span
+                                        style={{
+                                            width: `${session.progress * 100}%`,
+                                        }}
+                                    />
+                                    <i
+                                        style={{
+                                            left: `${session.progress * 100}%`,
+                                        }}
+                                    />
+                                    <small
+                                        className="progress-dash__pct"
+                                        style={{
+                                            left: `${session.progress * 100}%`,
+                                        }}
+                                    >
+                                        {Math.round(session.progress * 100)} %
+                                    </small>
+                                </div>
+                            )}
+                        </div>
                         <div className="facts">
                             {[
                                 ["Année", session.year ?? film?.year],
@@ -756,9 +757,6 @@ export const SessionDetail = ({
                                 </div>
                             </>
                         )}
-                        {session.source === "live_recording" && (
-                            <Moments sessionId={session.id} />
-                        )}
                         {viewerId !== null && session.shared && (
                             <PresenceToggle
                                 archive={archive}
@@ -851,7 +849,7 @@ export const SessionDetail = ({
                         )}
                     </aside>
 
-                    <div>
+                    <div className="detail__content">
                         {duel && <DuelCard archive={archive} duel={duel} />}
                         {film?.overview && (
                             <p className="overview">{film.overview}</p>

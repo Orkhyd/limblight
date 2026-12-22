@@ -34,7 +34,8 @@ export const Medal = ({ duel, title }: { duel: ApiDuel; title?: string }) => (
     <span
         className="medal"
         title={
-            title ?? `${duelLabel(duel)} · « ${plainRich(duel.winnerTagline)} »`
+            title ??
+            `${duelLabel(duel)}${duel.winnerTagline ? ` · « ${plainRich(duel.winnerTagline)} »` : ""}`
         }
     >
         <span className="medal__ribbon" aria-hidden />
@@ -52,33 +53,48 @@ const Side = ({
     won,
 }: {
     archive: ApiArchive;
-    personId: string;
+    personId: string | null;
     tagline: string | null;
     votes: number | null;
     won: boolean;
 }) => {
-    const person = archive.people[personId];
+    const person = personId === null ? undefined : archive.people[personId];
     return (
         <div className={won ? "duel__side duel__side--won" : "duel__side"}>
-            <p className="duel__tagline serif">
-                {tagline ? (
-                    <>
-                        « <RichText text={tagline} /> »
-                    </>
-                ) : (
-                    "Tagline perdue"
-                )}
-            </p>
-            <a className="duel__who mono" href={href.profile(personId)}>
-                <Avatar person={person} />
-                {person?.name ?? personId}
-                {votes !== null && (
-                    <span className="duel__votes">
-                        {votes} vote{votes > 1 ? "s" : ""}
-                    </span>
-                )}
-                {won && <span className="duel__crown">Vainqueur</span>}
-            </a>
+            {(personId !== null || tagline !== null) && (
+                <p className="duel__tagline serif">
+                    {tagline ? (
+                        <>
+                            « <RichText text={tagline} /> »
+                        </>
+                    ) : (
+                        "Tagline perdue"
+                    )}
+                </p>
+            )}
+            {personId !== null ? (
+                <a className="duel__who mono" href={href.profile(personId)}>
+                    <Avatar person={person} />
+                    {person?.name ?? personId}
+                    {votes !== null && (
+                        <span className="duel__votes">
+                            {votes} vote{votes > 1 ? "s" : ""}
+                        </span>
+                    )}
+                    {won && <span className="duel__crown">Vainqueur</span>}
+                </a>
+            ) : (
+                (votes !== null || won) && (
+                    <div className="duel__who mono">
+                        {votes !== null && (
+                            <span className="duel__votes">
+                                {votes} vote{votes > 1 ? "s" : ""}
+                            </span>
+                        )}
+                        {won && <span className="duel__crown">Vainqueur</span>}
+                    </div>
+                )
+            )}
         </div>
     );
 };
@@ -90,29 +106,43 @@ const SpecialCard = ({
     archive: ApiArchive;
     duel: ApiDuel;
 }) => {
-    const person = archive.people[duel.winnerId];
+    const person =
+        duel.winnerId === null ? undefined : archive.people[duel.winnerId];
     return (
         <section className="duel" aria-label="Spécial">
             <div className="mono accent duel__head">
                 Spécial · Cycle {duel.cycle}
             </div>
             <div className="duel__side duel__side--won">
-                <p className="duel__tagline serif">
-                    <RichText text={duel.winnerTagline} />
-                </p>
-                <a
-                    className="duel__who mono"
-                    href={href.profile(duel.winnerId)}
-                >
-                    <Avatar person={person} />
-                    Proposé par {person?.name ?? duel.winnerId}
-                    {duel.winnerVotes !== null && (
-                        <span className="duel__votes">
-                            {duel.winnerVotes} vote
-                            {duel.winnerVotes > 1 ? "s" : ""}
-                        </span>
-                    )}
-                </a>
+                {duel.winnerTagline !== null && (
+                    <p className="duel__tagline serif">
+                        <RichText text={duel.winnerTagline} />
+                    </p>
+                )}
+                {duel.winnerId !== null ? (
+                    <a
+                        className="duel__who mono"
+                        href={href.profile(duel.winnerId)}
+                    >
+                        <Avatar person={person} />
+                        Proposé par {person?.name ?? duel.winnerId}
+                        {duel.winnerVotes !== null && (
+                            <span className="duel__votes">
+                                {duel.winnerVotes} vote
+                                {duel.winnerVotes > 1 ? "s" : ""}
+                            </span>
+                        )}
+                    </a>
+                ) : (
+                    duel.winnerVotes !== null && (
+                        <div className="duel__who mono">
+                            <span className="duel__votes">
+                                {duel.winnerVotes} vote
+                                {duel.winnerVotes > 1 ? "s" : ""}
+                            </span>
+                        </div>
+                    )
+                )}
             </div>
             {duel.otherFilms.length > 0 && (
                 <p className="duel__others mono muted">
@@ -130,7 +160,7 @@ export const DuelCard = ({
     archive: ApiArchive;
     duel: ApiDuel;
 }) =>
-    duel.kind === "special" || duel.loserId === null ? (
+    duel.kind === "special" ? (
         <SpecialCard archive={archive} duel={duel} />
     ) : (
         <section className="duel" aria-label="Duel">

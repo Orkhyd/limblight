@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-    dominantColorFromPixels,
     fallbackColorForKey,
     type HotteRgb,
     hotteColor,
     matchBoxForColor,
-    POSTER_EDGE_INSET,
-    POSTER_SAMPLE_HEIGHT,
-    POSTER_SAMPLE_WIDTH,
     rankBoxesForColor,
 } from "../../../../src/web/hotteBox";
 import type { ApiEventFilm } from "../../api";
+import { samplePoster } from "../../samplePoster";
 import { TOMB_BY_INDEX, TOMB_CATALOG } from "./tombCatalog";
 import type { PosterColorInfo, TombMatch } from "./types";
 
@@ -69,44 +66,8 @@ const loadImage = (url: string): Promise<HTMLImageElement> =>
         img.src = url;
     });
 
-const isSecurityError = (e: unknown): boolean =>
-    typeof e === "object" &&
-    e !== null &&
-    "name" in e &&
-    (e as { name?: unknown }).name === "SecurityError";
-
-const extractFromUrl = async (url: string): Promise<HotteRgb | null> => {
-    const img = await loadImage(url);
-    const canvas = document.createElement("canvas");
-    canvas.width = POSTER_SAMPLE_WIDTH;
-    canvas.height = POSTER_SAMPLE_HEIGHT;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) return null;
-    const nw = img.naturalWidth || img.width;
-    const nh = img.naturalHeight || img.height;
-    if (nw <= 0 || nh <= 0) return null;
-    ctx.drawImage(
-        img,
-        nw * POSTER_EDGE_INSET,
-        nh * POSTER_EDGE_INSET,
-        nw * (1 - 2 * POSTER_EDGE_INSET),
-        nh * (1 - 2 * POSTER_EDGE_INSET),
-        0,
-        0,
-        POSTER_SAMPLE_WIDTH,
-        POSTER_SAMPLE_HEIGHT,
-    );
-    try {
-        return dominantColorFromPixels(
-            ctx.getImageData(0, 0, POSTER_SAMPLE_WIDTH, POSTER_SAMPLE_HEIGHT)
-                .data,
-        );
-    } catch (e) {
-        // Tainted canvas (no CORS headers on the poster host).
-        if (isSecurityError(e)) return null;
-        throw e;
-    }
-};
+const extractFromUrl = async (url: string): Promise<HotteRgb | null> =>
+    samplePoster(await loadImage(url));
 
 /**
  * Dominant color of a poster, cached per URL and deduplicated while in

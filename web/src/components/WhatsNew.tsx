@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { CHANGELOG } from "../changelog";
-import { formatDate } from "../format";
+import { formatDate, plural } from "../format";
 import { href } from "../router";
 
-// Above the archive list: a blinking NEW pointing at Réglages until it's
+// Above the archive list: a NEW badge pointing at Réglages until it's
 // been visited, and "Quoi de neuf" -- open on the first visit after an
 // update, collapsed to one line once you've left the list and come back.
 // Remembered per browser; storage can be unavailable (private mode), in
@@ -67,7 +67,7 @@ export const WhatsNew = ({ signedIn }: { signedIn: boolean }) => {
                     <span className="muted">
                         {" "}
                         · {formatDate(`${latest.date}T12:00:00Z`)} ·{" "}
-                        {latest.items.length} nouveautés
+                        {plural(latest.items.length, "nouveauté", "nouveautés")}
                     </span>
                     <span className="whatsnew__chevron" aria-hidden>
                         {open ? "▾" : "▸"}

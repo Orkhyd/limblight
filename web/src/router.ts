@@ -19,7 +19,6 @@ export type Route =
     | { readonly page: "shows" }
     | { readonly page: "profile"; readonly id: string }
     | { readonly page: "show"; readonly tmdbId: number }
-    | { readonly page: "salle" }
     | { readonly page: "diary" }
     | { readonly page: "settings" }
     | { readonly page: "event" };
@@ -66,8 +65,6 @@ export const parseRoute = (hash: string): Route => {
             return Number(decoded) > 0
                 ? { page: "show", tmdbId: Number(decoded) }
                 : { page: "shows" };
-        case "salle":
-            return { page: "salle" };
         case "diary":
             return { page: "diary" };
         case "reglages":
@@ -98,7 +95,6 @@ export const href = {
     shows: "#/series",
     profile: (id: string) => `#/u/${encodeURIComponent(id)}`,
     show: (tmdbId: number) => `#/serie/${tmdbId}`,
-    salle: "#/salle",
     diary: "#/diary",
     settings: "#/reglages",
     event: "#/evenement",

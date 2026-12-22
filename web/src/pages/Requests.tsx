@@ -6,13 +6,11 @@ import {
     applyMux,
     cancelRequest,
     discardMux,
-    getRequestLanguage,
     type Loadable,
     makeRequest,
     requestableSeasons,
     restoreMux,
     searchRequestable,
-    setRequestLanguage,
     startMux,
     useRequests,
 } from "../api";
@@ -24,6 +22,7 @@ import {
     Segmented,
 } from "../components/ui";
 import { formatDate, plural } from "../format";
+import { programme } from "../programme";
 import { useDismissed, usePush } from "../push";
 import { useStickyState } from "../sticky";
 
@@ -192,37 +191,29 @@ const Candidate = ({
     );
 };
 
-const Ask = ({ onRequested }: { onRequested: () => void }) => {
+const Ask = ({
+    onRequested,
+    data,
+    onViewAll,
+}: {
+    onRequested: () => void;
+    data: ApiRequests | null;
+    onViewAll: () => void;
+}) => {
     const [query, setQuery] = useState("");
-    // Starts on the member's saved default (Standard until one is saved);
-    // switching it here holds for this visit only, unless kept as default.
-    // null: not loaded, so there's nothing to offer keeping yet.
-    const [preferred, setPreferred] = useState<Langue | null>(null);
-    const [picked, setPicked] = useState<Langue | null>(null);
-    const [saving, setSaving] = useState(false);
-    const langue = picked ?? preferred ?? "standard";
-    useEffect(() => {
-        let alive = true;
-        getRequestLanguage()
-            .then((r) => alive && setPreferred(r.requestLanguage))
-            .catch(() => alive && setPreferred("standard"));
-        return () => {
-            alive = false;
-        };
-    }, []);
-    const keepAsDefault = () => {
-        setSaving(true);
-        setRequestLanguage(langue)
-            .then((r) => setPreferred(r.requestLanguage))
-            .catch((e: Error) => setError(e.message))
-            .finally(() => setSaving(false));
-    };
+    const [langue, setLangue] = useStickyState<Langue>(
+        "requests.langue",
+        "standard",
+    );
     const [results, setResults] = useState<ApiRequestCandidate[]>([]);
     const [searching, setSearching] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
 
-    useEffect(() => searchRef.current?.focus(), []);
+    useEffect(() => {
+        if (!programme || window.matchMedia("(pointer: fine)").matches)
+            searchRef.current?.focus();
+    }, []);
 
     useEffect(() => {
         const q = query.trim();
@@ -261,33 +252,21 @@ const Ask = ({ onRequested }: { onRequested: () => void }) => {
                     label="Langue"
                     options={LANGUES}
                     value={langue}
-                    onChange={setPicked}
+                    onChange={setLangue}
                 />
             </div>
             <p className="mono muted req-ask__hint">
                 {langue === "french"
                     ? "Version française, en 1080p ou moins."
                     : "En 1080p, en VO. Ajoute l'année pour préciser : « It 1990 »."}
-                {preferred !== null && langue !== preferred && (
-                    <>
-                        {" "}
-                        <button
-                            type="button"
-                            className="link-button"
-                            disabled={saving}
-                            onClick={keepAsDefault}
-                        >
-                            {saving
-                                ? "…"
-                                : `Garder « ${langue === "french" ? "Français" : "Standard"} » par défaut`}
-                        </button>
-                    </>
-                )}
             </p>
             {error && (
                 <p className="share__error mono" role="alert">
                     {error}
                 </p>
+            )}
+            {programme && !query.trim() && data && data.requests.length > 0 && (
+                <RecentRequests data={data} onViewAll={onViewAll} />
             )}
             {!searching &&
                 query.trim().length >= 2 &&
@@ -369,6 +348,66 @@ const StatusLabel = ({ r }: { r: ApiRequest }) => {
                 </div>
             )}
         </>
+    );
+};
+
+const keyOf = (r: ApiRequest) =>
+    `${r.kind}-${r.tmdbId}-${r.seasonNumber}-${r.requesterId}-${r.requestedAt}`;
+
+const RecentRequests = ({
+    data,
+    onViewAll,
+}: {
+    data: ApiRequests;
+    onViewAll: () => void;
+}) => {
+    const recent = [...data.requests]
+        .sort((a, b) => Date.parse(b.requestedAt) - Date.parse(a.requestedAt))
+        .slice(0, 5);
+    return (
+        <section className="recent-requests">
+            <header>
+                <h2>Dernières demandes</h2>
+                <button
+                    type="button"
+                    className="link-button"
+                    onClick={onViewAll}
+                >
+                    Voir tout →
+                </button>
+            </header>
+            <ul>
+                {recent.map((r) => (
+                    <li key={keyOf(r)}>
+                        {r.posterUrl ? (
+                            <img
+                                alt=""
+                                loading="lazy"
+                                src={r.posterUrl.replace("/w500/", "/w92/")}
+                            />
+                        ) : (
+                            <span />
+                        )}
+                        <div>
+                            <strong>
+                                {r.title}
+                                {r.seasonNumber !== null &&
+                                    ` · ${season(r.seasonNumber)}`}
+                            </strong>
+                            <small>
+                                {data.everyone &&
+                                    data.people[r.requesterId] &&
+                                    `${data.people[r.requesterId]?.name} · `}
+                                {formatDate(r.requestedAt)}
+                            </small>
+                        </div>
+                        <div>
+                            <StatusLabel r={r} />
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 };
 
@@ -479,16 +518,16 @@ const MuxControl = ({
 };
 
 const Pending = ({
+    filter,
+    setFilter,
     data,
     onChanged,
 }: {
     data: ApiRequests;
+    filter: Filter;
+    setFilter: (filter: Filter) => void;
     onChanged: () => void;
 }) => {
-    const [filter, setFilter] = useStickyState<Filter>(
-        "requests.filter",
-        "toutes",
-    );
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const unaired = (r: ApiRequest) => r.status.state === "unaired";
@@ -501,8 +540,6 @@ const Pending = ({
                 ? unaired(r)
                 : !r.available && !unaired(r),
     );
-    const keyOf = (r: ApiRequest) =>
-        `${r.kind}-${r.tmdbId}-${r.seasonNumber}-${r.requesterId}-${r.requestedAt}`;
 
     const cancel = (r: ApiRequest) => {
         if (!window.confirm(`Annuler la demande de « ${r.title} » ?`)) return;
@@ -773,6 +810,10 @@ export const Requests = ({
     // Encodages shares the tab, for admins
     admin?: boolean;
 }) => {
+    const [filter, setFilter] = useStickyState<Filter>(
+        "requests.filter",
+        "toutes",
+    );
     const [tab, setTab] = useStickyState<Tab>("requests.tab", "demander");
     const pageVisible = usePageVisible();
     // The last list that came back, kept through a failed refresh.
@@ -836,9 +877,21 @@ export const Requests = ({
             </div>
 
             {tab === "demander" ? (
-                <Ask onRequested={onChanged} />
+                <Ask
+                    data={data}
+                    onRequested={onChanged}
+                    onViewAll={() => {
+                        setFilter("toutes");
+                        setTab("en-cours");
+                    }}
+                />
             ) : data !== null ? (
-                <Pending data={data} onChanged={onChanged} />
+                <Pending
+                    filter={filter}
+                    setFilter={setFilter}
+                    data={data}
+                    onChanged={onChanged}
+                />
             ) : requests.state === "error" ? (
                 <Failure message={requests.message} />
             ) : (

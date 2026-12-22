@@ -18,6 +18,36 @@ export interface HotteSeenViewer {
     readonly watchedAt: string;
 }
 
+export const inHotteWindow = (
+    iso: string,
+    window: {
+        readonly from: number;
+        readonly until: number;
+    } = HOTTE_SEEN_WINDOW,
+): boolean => {
+    const t = Date.parse(iso);
+    return t >= window.from && t < window.until;
+};
+
+/**
+ * True when a séance belongs to Hotte 2026: its film is in the sack and
+ * the séance (or one of its sittings) falls in the December 2026 window.
+ * A rewatch from another year does not wear the tag; an unfinished December
+ * séance does, since it is already underway for the event.
+ */
+export const isHotteSession = (
+    session: Pick<ApiSession, "tmdbId" | "watchedAt" | "sittings">,
+    hotteIds: ReadonlySet<number>,
+    window: {
+        readonly from: number;
+        readonly until: number;
+    } = HOTTE_SEEN_WINDOW,
+): boolean =>
+    session.tmdbId !== null &&
+    hotteIds.has(session.tmdbId) &&
+    (inHotteWindow(session.watchedAt, window) ||
+        session.sittings.some((at) => inHotteWindow(at, window)));
+
 /**
  * tmdbId -> everyone who saw that flim inside the window, earliest first.
  * A séance counts for everyone credited on it, unless it was stopped
@@ -32,10 +62,6 @@ export const hotteSeenByTmdb = (
         readonly until: number;
     } = HOTTE_SEEN_WINDOW,
 ): ReadonlyMap<number, ReadonlyArray<HotteSeenViewer>> => {
-    const inWindow = (iso: string): boolean => {
-        const t = Date.parse(iso);
-        return t >= window.from && t < window.until;
-    };
     const byFilm = new Map<number, Map<string, string>>();
     const note = (tmdbId: number, personId: string, at: string) => {
         let people = byFilm.get(tmdbId);
@@ -50,13 +76,16 @@ export const hotteSeenByTmdb = (
     };
     for (const session of sessions) {
         if (session.tmdbId === null) continue;
-        if (session.finished !== false && inWindow(session.watchedAt)) {
+        if (
+            session.finished !== false &&
+            inHotteWindow(session.watchedAt, window)
+        ) {
             for (const id of session.viewerIds) {
                 note(session.tmdbId, id, session.watchedAt);
             }
         }
         for (const apart of session.apart) {
-            if (inWindow(apart.watchedAt)) {
+            if (inHotteWindow(apart.watchedAt, window)) {
                 note(session.tmdbId, apart.personId, apart.watchedAt);
             }
         }

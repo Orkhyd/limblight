@@ -8,6 +8,7 @@ import {
     PART_PX,
 } from "../../../src/web/live";
 import { setLiveWhere } from "../liveWhere";
+import { CheckBurst } from "./CheckBurst";
 import { Avatar } from "./ui";
 
 // "Qui est là" (docs/features/live-presence.md): who else is on this page
@@ -24,7 +25,7 @@ interface Check {
     readonly id: number;
     readonly x: number; // page pixels
     readonly y: number;
-    readonly colors: readonly [string, string];
+    readonly peer: string;
 }
 
 const SEND_EVERY_MS = 40;
@@ -36,12 +37,18 @@ const pageWidth = () => document.documentElement.clientWidth;
 export const LiveLayer = ({
     meId,
     onPing,
+    route,
 }: {
     meId: string;
-    onPing: (ping: Extract<LiveOut, { t: "ping" }>) => void;
+    onPing?: (ping: Extract<LiveOut, { t: "ping" }>) => void;
+    // Fixed room instead of the hash route (used by /plex, where the
+    // hash isn't a route and would otherwise collide with #/).
+    route?: string;
 }) => {
     const onPingRef = useRef(onPing);
     onPingRef.current = onPing;
+    const routeRef = useRef(route);
+    routeRef.current = route;
     const [peers, setPeers] = useState<ReadonlyArray<LivePeer>>([]);
     const [cursors, setCursors] = useState<ReadonlyMap<string, Cursor>>(
         new Map(),
@@ -52,8 +59,6 @@ export const LiveLayer = ({
     const mine = useRef<{ x: number; y: number } | null>(null);
     // peers whose cursor is touching mine (until they part)
     const touching = useRef(new Set<string>());
-    const peersRef = useRef(peers);
-    peersRef.current = peers;
     const cursorsRef = useRef(cursors);
     cursorsRef.current = cursors;
 
@@ -63,18 +68,16 @@ export const LiveLayer = ({
     };
 
     const showCheck = (x: number, y: number, other: string) => {
-        const color =
-            peersRef.current.find((p) => p.id === other)?.color ?? "#fff";
         const check: Check = {
             id: Date.now() + Math.random(),
             x,
             y,
-            colors: [color, "var(--accent)"],
+            peer: other,
         };
-        setChecks((c) => [...c, check]);
+        setChecks((c) => [check, ...c]);
         setTimeout(
             () => setChecks((c) => c.filter((k) => k.id !== check.id)),
-            1600,
+            1000,
         );
     };
 
@@ -116,7 +119,7 @@ export const LiveLayer = ({
                     ws.send(
                         JSON.stringify({
                             t: "page",
-                            route: location.hash || "#/",
+                            route: routeRef.current ?? (location.hash || "#/"),
                         }),
                     );
             };
@@ -146,7 +149,7 @@ export const LiveLayer = ({
                 } else if (msg.t === "where") {
                     setLiveWhere(msg.where, meId);
                 } else if (msg.t === "ping") {
-                    onPingRef.current(msg);
+                    onPingRef.current?.(msg);
                 } else if (msg.t === "check") {
                     touching.current.add(msg.from);
                     showCheck(msg.x * pageWidth(), msg.y, msg.from);
@@ -170,24 +173,25 @@ export const LiveLayer = ({
         };
     }, []);
 
-    // The page I'm on: the hash; none while the tab is hidden.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: set up once; send and showCheck only read refs and setters
+    // The page I'm on: the fixed route or the hash; none while the tab is hidden.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: send only reads socket ref
     useEffect(() => {
         const page = () =>
             send({
                 t: "page",
                 route:
                     document.visibilityState === "visible"
-                        ? location.hash || "#/"
+                        ? (route ?? (location.hash || "#/"))
                         : null,
             });
-        window.addEventListener("hashchange", page);
+        if (route === undefined) window.addEventListener("hashchange", page);
         document.addEventListener("visibilitychange", page);
         return () => {
-            window.removeEventListener("hashchange", page);
+            if (route === undefined)
+                window.removeEventListener("hashchange", page);
             document.removeEventListener("visibilitychange", page);
         };
-    }, []);
+    }, [route]);
 
     // My cursor (or finger), sent at most every SEND_EVERY_MS.
     // biome-ignore lint/correctness/useExhaustiveDependencies: set up once; send and showCheck only read refs and setters
@@ -281,24 +285,23 @@ export const LiveLayer = ({
                         </div>
                     );
                 })}
-                {checks.map((k) => (
-                    <div
-                        key={k.id}
-                        className="live-check"
-                        style={{ left: k.x, top: k.y }}
-                    >
-                        <span
-                            className="live-check__ring"
-                            style={{ borderColor: k.colors[0] }}
-                        />
-                        <span
-                            className="live-check__ring live-check__ring--2"
-                            style={{ borderColor: k.colors[1] }}
-                        />
-                        <span className="live-check__hand">✋</span>
-                        <span className="live-check__word">Check !</span>
-                    </div>
-                ))}
+                {peers.map((peer) => {
+                    const cursor = cursors.get(peer.id);
+                    const hit = checks.find((k) => k.peer === peer.id);
+                    const target =
+                        cursor && now - cursor.at <= STALE_MS
+                            ? { x: cursor.x * w, y: cursor.y }
+                            : undefined;
+                    return (
+                        (target || hit) && (
+                            <CheckBurst
+                                key={peer.id}
+                                target={target}
+                                hit={hit}
+                            />
+                        )
+                    );
+                })}
             </div>
             {peers.length > 0 && (
                 <div className="live-here" role="status">

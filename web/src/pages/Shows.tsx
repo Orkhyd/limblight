@@ -20,6 +20,7 @@ import { Panel } from "../components/FilmFixer";
 import { ShowPoster } from "../components/ShowPoster";
 import { Failure, Loading, Segmented } from "../components/ui";
 import { formatDayMonth, plural } from "../format";
+import { programme } from "../programme";
 import { href } from "../router";
 import {
     episodeLabel,
@@ -59,9 +60,10 @@ const AddShow = ({
             <button
                 type="button"
                 className="action"
+                aria-label="Ajouter une série"
                 onClick={() => setOpen(true)}
             >
-                + Ajouter une série
+                {programme ? "+ Ajouter" : "+ Ajouter une série"}
             </button>
             {open && (
                 <Panel title="Ajouter une série" onClose={() => setOpen(false)}>
@@ -309,10 +311,18 @@ const ShowRow = ({
         card.totalEpisodes === 0
             ? 0
             : (follow.watched / card.totalEpisodes) * 100;
+    const bar = (
+        <i
+            className="row__bar"
+            style={{ width: `${Math.min(100, pct)}%` }}
+            aria-hidden
+        />
+    );
     return (
         <a className="row row--show" href={href.show(card.tmdbId)}>
-            <span className="row__num mono">
+            <span className="row__num mono show-count">
                 {follow.watched}/{card.totalEpisodes}
+                {programme && bar}
             </span>
             <span className="row__main">
                 <span className="row__title">
@@ -341,7 +351,7 @@ const ShowRow = ({
                     ? formatDayMonth(follow.lastWatchedAt)
                     : "—"}
             </span>
-            <i className="row__bar" style={{ width: `${pct}%` }} aria-hidden />
+            {!programme && bar}
         </a>
     );
 };
@@ -776,63 +786,104 @@ const ShowsBody = ({
                   );
               });
 
+    const plexPanel = viewerId !== null && (
+        <PlexPanel
+            plex={data.plex}
+            onChanged={onChanged}
+            manual={
+                mode === "journal" && syncOn
+                    ? {
+                          on: showManual,
+                          toggle: () => setShowManual(!showManual),
+                      }
+                    : undefined
+            }
+        />
+    );
     return (
-        <main className="page">
+        <main className="page series-page">
             <section className="hero">
                 <h1 className="hero__word">
                     Séries
-                    <span className="hero__count">[{watching} en cours]</span>
+                    <span className="hero__count">
+                        [{programme ? all.length : watching + " en cours"}]
+                    </span>
                 </h1>
-                <p className="hero__lede" style={{ marginTop: 24 }}>
-                    Où tu en es, <em>épisode par épisode.</em>
-                </p>
+                {programme ? (
+                    viewerId !== null && (
+                        <AddShow followed={followed} onChanged={onChanged} />
+                    )
+                ) : (
+                    <p
+                        className="hero__lede"
+                        style={{ marginTop: "var(--lede-gap, 24px)" }}
+                    >
+                        Où tu en es, <em>épisode par épisode.</em>
+                    </p>
+                )}
             </section>
 
             <div className="controls mono">
-                {viewerId !== null && (
+                {!programme && viewerId !== null && (
                     <AddShow followed={followed} onChanged={onChanged} />
                 )}
-                <Segmented
-                    label="Affichage"
-                    options={MODES}
-                    value={mode}
-                    onChange={setMode}
-                />
-                {mode === "serie" && (
+                {programme ? (
                     <Segmented
-                        label="Présentation"
-                        options={SERIE_LAYOUTS}
-                        value={layout}
-                        onChange={setLayout}
+                        label="Affichage"
+                        options={
+                            [...SERIE_LAYOUTS, ["journal", "Journal"]] as const
+                        }
+                        value={mode === "journal" ? mode : layout}
+                        onChange={(value) => {
+                            setMode(value === "journal" ? "journal" : "serie");
+                            if (value !== "journal") setLayout(value);
+                        }}
                     />
+                ) : (
+                    <>
+                        <Segmented
+                            label="Affichage"
+                            options={MODES}
+                            value={mode}
+                            onChange={setMode}
+                        />
+                        {mode === "serie" && (
+                            <Segmented
+                                label="Présentation"
+                                options={SERIE_LAYOUTS}
+                                value={layout}
+                                onChange={setLayout}
+                            />
+                        )}
+                    </>
                 )}
                 <input
                     className="search"
-                    placeholder="Chercher une de mes séries…"
+                    placeholder={
+                        mode === "journal"
+                            ? "Rechercher dans le journal…"
+                            : "Chercher une de mes séries…"
+                    }
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     aria-label="Rechercher"
                 />
-                {mode === "serie" && (
+                {mode === "serie" && (!programme || wanted) && (
                     <span className="muted">
                         {plural(mine.length, "série", "séries")}
                     </span>
                 )}
             </div>
 
-            {viewerId !== null && (
-                <PlexPanel
-                    plex={data.plex}
-                    onChanged={onChanged}
-                    manual={
-                        mode === "journal" && syncOn
-                            ? {
-                                  on: showManual,
-                                  toggle: () => setShowManual(!showManual),
-                              }
-                            : undefined
-                    }
-                />
+            {programme && viewerId !== null ? (
+                <details className="series-sync">
+                    <summary>
+                        Synchronisation Plex{syncOn && " · active"}
+                    </summary>
+                    {plexPanel}
+                </details>
+            ) : (
+                plexPanel
             )}
 
             {mode === "journal" && (
