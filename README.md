@@ -2,6 +2,8 @@
 
 The web portal of Limblight, a movie-night friend group's archive: every film watched together, ratings, comments, duels, taste maps and profiles. Live demo: https://limblight-demo.orkhyd.com
 
+What it does and how it works with the Discord bot: https://limblight-demo.orkhyd.com/about/
+
 ## How the demo works
 
 The demo runs entirely in your browser. The portal's API is answered in the page from pseudonymised fixture data bundled with the site (`web/demo-api`), so there is no account, no server and nothing is uploaded. What you change stays on your device, and the Reset button in the banner wipes it.
