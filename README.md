@@ -15,39 +15,27 @@ A Discord bot notices movie night, records who was there and asks what they thou
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="web/readme/seance-nuit.webp">
-  <img src="web/readme/seance-rose.webp" alt="The page of one film night: poster, date, director and server rating">
-</picture>
+<img src="web/readme/seance.webp" alt="The page of one film night: poster, date, director and server rating">
 <br><b>Film nights</b><br>Who was there, what each person thought, and the server’s rating.
 </td>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="web/readme/sagas-nuit.webp">
-  <img src="web/readme/sagas-rose.webp" alt="Nine sagas, each with its posters and a progress bar">
-</picture>
+<img src="web/readme/sagas.webp" alt="Nine sagas, each with its posters and a progress bar">
 <br><b>Sagas</b><br>Every film of a series in order, with the unseen ones in grey.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="web/readme/stats-nuit.webp">
-  <img src="web/readme/stats-rose.webp" alt="Total film nights, hours and films, above a calendar of the year">
-</picture>
+<img src="web/readme/stats.webp" alt="Total film nights, hours and films, above a calendar of the year">
 <br><b>Statistics</b><br>A square for each day, then years, genres, directors and a taste map.
 </td>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="web/readme/duels-nuit.webp">
-  <img src="web/readme/duels-rose.webp" alt="Two taglines facing each other with their votes">
-</picture>
+<img src="web/readme/duels.webp" alt="Two taglines facing each other with their votes">
 <br><b>Duels</b><br>Two members each hide a film behind a tagline. The most voted one gets watched.
 </td>
 </tr>
 </table>
 
-There are also member profiles, episode tracking for series, film requests, and a seasonal event page. The site has two themes, Nuit and Rose Néon. The pictures above follow your GitHub theme.
+There are also member profiles, episode tracking for series, film requests, and a seasonal event page. The site has two themes: Nuit, the dark one shown here, and Rose Néon, a light one.
 
 ## How it works
 
