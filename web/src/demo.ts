@@ -1,9 +1,8 @@
 // The demo site (README, "Demo site"): the real web/ built with
 // `--mode demo`, no bot behind it. Every /api call is answered from the
 // anonymised JSON in /demo-api (web/demo-api), one file per GET, named
-// after its path and query. Read-only: a write is refused, but for
-// marking the inbox read and the visitor's own profile, which is kept in
-// their browser (demoProfile.ts) and never leaves it.
+// after its path and query. Profile, session reviews and hotte edits
+// stay in the visitor's browser.
 
 import type {
     ApiArchive,
@@ -15,6 +14,7 @@ import type {
     ApiProfile,
     ApiProfileCurrentShow,
     ApiProfileFilm,
+    ApiReaction,
     ApiShowCard,
     ApiTmdbPerson,
 } from "../../src/web/apiTypes";
@@ -23,6 +23,8 @@ import {
     isHotteBoxIndex,
     matchBoxForColor,
 } from "../../src/web/hotteBox";
+import barCss from "./demoBar.css?inline";
+import barMarkup from "./demoBar.html?raw";
 import {
     applyPatch,
     type DemoCatalog,
@@ -471,6 +473,84 @@ const fallback = async (url: URL) => {
     }
 };
 
+// Merge the visitor's edits on each archive read, leaving the export intact.
+const REVIEW_KEY = "limblight.demo.reviews";
+const reviews = new Map<string, ApiReaction>();
+const readReviews = () => {
+    try {
+        for (const review of JSON.parse(
+            localStorage.getItem(REVIEW_KEY) ?? "[]",
+        ))
+            reviews.set(review.sessionId, review);
+    } catch {
+        reviews.clear();
+    }
+};
+
+const withReviews = (archive: ApiArchive) => ({
+    ...archive,
+    reactions: [
+        ...archive.reactions.filter(
+            (r) => reviews.get(r.sessionId)?.personId !== r.personId,
+        ),
+        ...reviews.values(),
+    ],
+});
+
+const saveReview = async (body: string) => {
+    const input: Parameters<typeof import("./api").setReaction>[1] & {
+        id: string;
+    } = JSON.parse(body);
+    const user = await me();
+    const archive = await load<ApiArchive>("archive.json");
+    const session = archive?.sessions.find((s) => s.id === input.id);
+    if (!user || !session?.tmdbId || !session.viewerIds.includes(user.id))
+        return json({ error: "demo" }, 403);
+    const previous =
+        reviews.get(input.id) ??
+        archive?.reactions.find(
+            (r) => r.sessionId === input.id && r.personId === user.id,
+        );
+    let characterPick = previous?.characterPick ?? null;
+    const pick = input.characterPick;
+    if (pick !== undefined)
+        characterPick = pick && {
+            kind: "person",
+            personId: pick.personId,
+            name: pick.name,
+            role: pick.role,
+            photoUrl: pick.photoPath
+                ? `https://image.tmdb.org/t/p/w185${pick.photoPath}`
+                : null,
+        };
+    if (input.characterImage)
+        characterPick = {
+            kind: "image",
+            personId: null,
+            name: null,
+            role: null,
+            photoUrl: input.characterImage,
+        };
+    reviews.set(input.id, {
+        sessionId: input.id,
+        personId: user.id,
+        tmdbId: session.tmdbId,
+        rating: input.rating,
+        comment: input.comment,
+        favoriteCharacter: input.favoriteCharacter,
+        characterPick,
+        public: input.public ?? previous?.public ?? false,
+        fromSolo: !session.shared,
+        reactedAt: new Date().toISOString(),
+    });
+    try {
+        localStorage.setItem(REVIEW_KEY, JSON.stringify([...reviews.values()]));
+    } catch {
+        // Storage blocked or full: keep the review for this tab.
+    }
+    return json({ ok: true });
+};
+
 const answer = async (
     url: URL,
     method: string,
@@ -478,6 +558,8 @@ const answer = async (
 ) => {
     if (method !== "GET") {
         if (url.pathname === "/api/me/inbox/read") return json({ ok: true });
+        if (url.pathname === "/api/sessions/reaction")
+            return saveReview(await body());
         if (url.pathname === "/api/me/profile")
             return saveProfile(await body());
         if (url.pathname === "/api/event/hotte/films")
@@ -493,7 +575,10 @@ const answer = async (
         ? undefined
         : await load<unknown>(file);
     if (data === undefined) return fallback(url);
-    return json(renamed(file, data, await me()));
+    const result = renamed(file, data, await me());
+    return json(
+        file === "archive.json" ? withReviews(result as ApiArchive) : result,
+    );
 };
 
 const bodyOf = (input: RequestInfo | URL, init?: RequestInit) => async () => {
@@ -524,33 +609,44 @@ const resetDemo = () =>
         .then(() => location.reload());
 
 const banner = () => {
-    const bar = document.createElement("div");
-    bar.className = "demo-banner";
-    const line = document.createElement("div");
-    line.className = "demo-banner__line";
-    const text = document.createElement("span");
-    text.textContent =
-        "Demo · runs entirely in your browser · data stays on this device";
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "demo-banner__reset";
-    reset.textContent = "Reset";
-    reset.addEventListener("click", () => {
+    const style = document.createElement("style");
+    style.textContent = barCss;
+    document.head.append(style);
+    const bar = document.createElement("aside");
+    bar.className = "demo-tour";
+    bar.setAttribute("aria-label", "Démo Limblight");
+    bar.innerHTML = barMarkup;
+    const line = bar.querySelector<HTMLElement>(".tour-line");
+    const pill = bar.querySelector<HTMLButtonElement>(".tour-pill");
+    const hide = bar.querySelector<HTMLButtonElement>(".tour-hide");
+    const reset = bar.querySelector<HTMLButtonElement>(".tour-reset");
+    const tips = bar.querySelector<HTMLElement>("#tour-tips");
+    if (!line || !pill || !hide || !reset || !tips) return bar;
+    tips.querySelector("a")?.addEventListener("click", () =>
+        tips.hidePopover(),
+    );
+    reset.onclick = () => {
         reset.disabled = true;
         resetDemo();
-    });
-    line.append(text, reset);
-    const notice = document.createElement("div");
-    notice.className = "demo-banner__tmdb";
-    notice.textContent =
-        "This product uses the TMDB API but is not endorsed or certified by TMDB.";
-    bar.append(line, notice);
+    };
+    hide.onclick = () => {
+        line.hidden = true;
+        pill.hidden = false;
+        pill.focus({ preventScroll: true });
+    };
+    pill.onclick = () => {
+        pill.hidden = true;
+        line.hidden = false;
+        window.scrollTo({ top: 0, behavior: "instant" });
+        hide.focus({ preventScroll: true });
+    };
     return bar;
 };
 
 export const installDemo = () => {
     realFetch = window.fetch.bind(window);
     overlay = readOverlay();
+    readReviews();
     window.fetch = (input, init) => {
         const url = new URL(
             input instanceof Request ? input.url : String(input),
