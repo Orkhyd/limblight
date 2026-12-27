@@ -51,13 +51,9 @@ There are also member profiles, episode tracking for series, film requests, and 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    D[Discord<br>voice channel, commands] <--> B[The bot<br>private]
-    P[Plex<br>what is playing] --> B
-    T[TMDB<br>posters, credits] --> B
-    B <--> L[Limblight<br>this repo]
-```
+1. **On Discord**, friends join a voice channel and start a film on Plex. The bot matches the two and records the film night.
+2. **After the credits**, it messages each viewer for a rating, a comment and a favourite character.
+3. **On Limblight**, the night joins the archive, with its poster and credits from TMDB.
 
 This repo holds the website, built with React, TypeScript and Vite, plus the few shared modules it imports from `src/`. The bot itself is private.
 
